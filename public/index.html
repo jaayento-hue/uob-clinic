@@ -3,236 +3,695 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>University of Bohol — Medical Clinic</title>
+  <title>University of Bohol — Clinic RFID Log</title>
   <style>
     :root {
       --navy: #14367d;
       --navy-dark: #0d2557;
-      --gold: #e0a800;
-      --crimson: #b91c1c;
-      --cream: #f5f3ed;
-      --white: #ffffff;
+      --gold: #eab308;
       --text: #1e293b;
       --muted: #64748b;
-      --border: #cbd5e1;
+      --border: #e2e8f0;
+      --card-bg: rgba(255, 255, 255, 0.96);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text); background: var(--cream); line-height: 1.5; }
-    a { color: inherit; text-decoration: none; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background: #0f172a;
+      overflow-x: hidden;
+    }
 
-    /* Navbar */
-    header { background: var(--navy); color: var(--white); position: sticky; top: 0; z-index: 50; border-bottom: 3px solid var(--gold); }
-    .nav-wrap { max-width: 1120px; margin: 0 auto; padding: 0.85rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.3px; }
-    .brand span { color: var(--gold); }
-    .nav-links { display: flex; align-items: center; gap: 0.75rem; }
-    .nav-links a.link { padding: 0.4rem 0.65rem; font-size: 0.92rem; opacity: 0.92; }
-    .nav-links a.link:hover { opacity: 1; text-decoration: underline; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; transition: 0.15s; }
-    .btn-primary { background: var(--navy); color: var(--white); }
+    /* Fullscreen Looping Campus Video Background */
+    .bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+    }
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: -1;
+    }
+
+    /* Top Navy Header Bar */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      border-bottom: 3px solid var(--gold);
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 0.85rem; }
+    .menu-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .crest {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--navy-dark);
+      font-weight: 900;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+    }
+    .brand-title { font-family: Georgia, serif; font-size: 1.15rem; font-weight: 700; line-height: 1.15; }
+    .brand-sub { font-size: 0.68rem; letter-spacing: 1.4px; opacity: 0.85; text-transform: uppercase; }
+    .topbar-right { display: flex; align-items: center; gap: 1rem; }
+    .nav-actions { display: flex; gap: 0.5rem; }
+    .clock-box { text-align: right; font-variant-numeric: tabular-nums; }
+    .clock-time { font-weight: 700; font-size: 0.92rem; }
+    .clock-date { font-size: 0.72rem; opacity: 0.8; }
+
+    /* Slide-out Navigation Drawer */
+    .drawer-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 60; }
+    .drawer-bg.open { display: block; }
+    .drawer {
+      width: 265px;
+      height: 100%;
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .drawer h3 { color: var(--gold); font-size: 0.9rem; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .drawer button {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: none;
+      text-align: left;
+      padding: 0.72rem 0.9rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .drawer button:hover { background: rgba(255, 255, 255, 0.18); }
+
+    /* Main Centered Card Shell */
+    .shell { max-width: 1120px; margin: 1.5rem auto 2.5rem; padding: 0 1rem; }
+    .main-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+      padding: 1.5rem 1.75rem;
+    }
+
+    /* Ready-to-Scan Banner */
+    .scan-banner {
+      background: #fefce8;
+      border: 1.5px dashed #facc15;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      transition: 0.2s;
+    }
+    .scan-banner.success {
+      background: #dcfce7;
+      border-style: solid;
+      border-color: #22c55e;
+    }
+    .scan-banner.warn {
+      background: #fef3c7;
+      border-style: solid;
+      border-color: #f59e0b;
+    }
+    .scan-banner.error {
+      background: #fee2e2;
+      border-style: solid;
+      border-color: #ef4444;
+    }
+    .scan-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--navy);
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .scan-title { font-family: Georgia, serif; font-size: 1.3rem; font-weight: 700; color: #0f172a; }
+    .scan-sub { font-size: 0.86rem; color: var(--muted); margin-top: 0.1rem; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--navy); color: #fff; }
     .btn-primary:hover { background: var(--navy-dark); }
     .btn-gold { background: var(--gold); color: #111827; }
-    .btn-gold:hover { filter: brightness(0.95); }
-    .btn-outline { background: var(--white); color: var(--navy); border: 1.5px solid var(--navy); }
-    .btn-outline:hover { background: #eff6ff; }
-    .hamburger { display: none; background: none; border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 0.4rem 0.65rem; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
-    .mobile-menu { display: none; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1.25rem 1rem; background: var(--navy-dark); }
-    .mobile-menu.open { display: flex; }
+    .btn-outline { background: #fff; color: var(--text); border-color: #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.78rem; }
+    .btn-danger { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
 
-    /* Hero */
-    .hero { background: linear-gradient(135deg, var(--navy-dark), var(--navy)); color: var(--white); padding: 4rem 1.25rem; text-align: center; }
-    .hero-inner { max-width: 780px; margin: 0 auto; }
-    .hero-badge { display: inline-block; background: rgba(224,168,0,0.2); color: var(--gold); border: 1px solid var(--gold); padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 1rem; }
-    .hero h1 { font-size: clamp(1.8rem, 4vw, 2.7rem); margin-bottom: 0.75rem; }
-    .hero p { color: #e2e8f0; max-width: 600px; margin: 0 auto 1.75rem; }
-    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; }
-    .hero-actions .btn { padding: 0.8rem 1.35rem; font-size: 1rem; }
+    /* Admin Header & 6 Tabs */
+    .admin-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .admin-head h1 { font-family: Georgia, serif; font-size: 1.55rem; color: #0f172a; }
+    .signed-in { font-size: 0.85rem; color: var(--muted); margin-top: 0.15rem; }
 
-    /* Sections */
-    .section { max-width: 1120px; margin: 0 auto; padding: 3rem 1.25rem; }
-    .section h2 { font-size: 1.65rem; color: var(--navy-dark); margin-bottom: 0.35rem; }
-    .section-sub { color: var(--muted); margin-bottom: 1.75rem; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
-    .card { background: var(--white); border-radius: 12px; padding: 1.35rem; border-top: 4px solid var(--navy); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-    .card.gold { border-top-color: var(--gold); }
-    .card.crimson { border-top-color: var(--crimson); }
-    .card h3 { color: var(--navy); margin-bottom: 0.4rem; font-size: 1.1rem; }
-
-    /* Admin Panel */
-    .admin-box { background: var(--white); border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1.25rem; }
-    .tab-btn { background: #f1f5f9; color: var(--text); border: none; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .tab-btn.active { background: var(--navy); color: var(--white); }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+    .tab-link {
+      background: none;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      padding: 0.55rem 0.15rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-link.active { color: var(--navy); border-bottom-color: var(--gold); }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
-    /* Forms */
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; }
-    .field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.85rem; }
-    label { font-size: 0.82rem; font-weight: 700; color: var(--navy-dark); text-transform: uppercase; letter-spacing: 0.3px; }
-    input, select, textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; font-family: inherit; }
-    input:focus, select:focus, textarea:focus { outline: 2px solid var(--navy); border-color: var(--navy); }
+    /* Filter Grids & Period Pills */
+    .period-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 1rem; }
+    .period-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-right: 0.3rem; }
+    .pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+      padding: 0.32rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: #e0e7ff; border-color: var(--navy); color: var(--navy); }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; }
+    .filter-grid .field { margin-bottom: 0; }
+    .field label, .sec-label { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.58rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    input:disabled, select:disabled { background: #f8fafc; color: #94a3b8; }
     input[readonly] { background: #f1f5f9; font-weight: 700; }
 
-    /* Tables & Alerts */
-    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid #e2e8f0; }
-    th { background: #f8fafc; color: var(--navy-dark); font-size: 0.8rem; text-transform: uppercase; }
-    .alert { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; display: none; }
+    .inline-row { display: flex; gap: 0.65rem; align-items: center; }
+
+    /* Data Boxes & Tables */
+    .data-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+      background: #fff;
+      min-height: 90px;
+      overflow-x: auto;
+    }
+    .empty-msg { text-align: center; color: var(--muted); font-style: italic; padding: 1.5rem 1rem; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.65rem 0.7rem; border-bottom: 1px solid #f1f5f9; }
+    th { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+    .badge { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: #e2e8f0; }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+
+    /* Analytics Cards & Bars */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
+    .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; background: #f8fafc; }
+    .kpi-num { font-size: 1.6rem; font-weight: 800; color: var(--navy); }
+    .kpi-lbl { font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .bar-row { margin-bottom: 0.55rem; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.2rem; }
+    .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--navy); border-radius: 999px; }
+
+    /* PDF Report 3-Column Cards */
+    .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 0.75rem; }
+    .report-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      background: #fff;
+    }
+    .report-card h3 { font-size: 1rem; color: #0f172a; margin-bottom: 0.35rem; }
+    .report-card p { font-size: 0.84rem; color: var(--muted); line-height: 1.45; }
+
+    /* Alerts & Modals */
+    .alert { padding: 0.65rem 0.9rem; border-radius: 8px; margin-bottom: 0.9rem; font-size: 0.86rem; display: none; }
     .alert.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .alert.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    .privacy-note { background: #eff6ff; border-left: 4px solid var(--navy); padding: 0.75rem 0.9rem; font-size: 0.85rem; border-radius: 6px; margin-bottom: 1rem; }
+    .privacy-note { background: #eff6ff; border-left: 4px solid var(--navy); padding: 0.7rem 0.85rem; font-size: 0.83rem; border-radius: 6px; margin-bottom: 0.9rem; }
 
-    /* Modal */
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 100; padding: 1rem; overflow-y: auto; align-items: flex-start; justify-content: center; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 100; padding: 1rem; overflow-y: auto; align-items: flex-start; justify-content: center; }
     .modal-bg.open { display: flex; }
-    .modal { background: var(--white); width: 100%; max-width: 680px; border-radius: 12px; overflow: hidden; margin: 2rem auto; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
-    .modal-head { background: var(--navy); color: var(--white); padding: 1rem 1.35rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--gold); }
-    .modal-close { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 32px; height: 32px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
-    .modal-body { padding: 1.35rem; }
+    .modal { background: #fff; width: 100%; max-width: 650px; border-radius: 12px; overflow: hidden; margin: 1.5rem auto; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3); }
+    .modal-head { background: var(--navy); color: #fff; padding: 0.95rem 1.25rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--gold); }
+    .modal-close { background: rgba(255, 255, 255, 0.15); border: none; color: #fff; width: 30px; height: 30px; border-radius: 6px; cursor: pointer; }
+    .modal-body { padding: 1.25rem; }
 
-    /* Footer */
-    footer { background: var(--navy-dark); color: #cbd5e1; padding: 2rem 1.25rem; margin-top: 3rem; font-size: 0.9rem; }
-    .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
-
-    @media (max-width: 768px) {
-      .nav-links { display: none; }
-      .hamburger { display: block; }
+    @media (max-width: 760px) {
+      .nav-actions { display: none; }
+      .main-card { padding: 1.15rem; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Header / Navigation (Doctors & Reviews removed; Register Student beside Book Appointment) -->
-  <header>
-    <div class="nav-wrap">
-      <a href="#" class="brand">UNIVERSITY OF BOHOL <span>MEDICAL CLINIC</span></a>
-      <nav class="nav-links">
-        <a href="#services" class="link">Services</a>
-        <a href="#hours" class="link">Clinic Hours</a>
-        <a href="#admin" class="link">Admin</a>
-        <button class="btn btn-gold" onclick="openModal('apptModal')">Book Appointment</button>
-        <button class="btn btn-outline" onclick="openModal('regModal')">Register Student</button>
-      </nav>
-      <button class="hamburger" aria-label="Menu" onclick="document.getElementById('mobileMenu').classList.toggle('open')">☰</button>
+  <!-- Looping Campus Background Video -->
+  <video class="bg-video" autoplay muted loop playsinline poster="bg-poster.jpg">
+    <source src="bg.webm" type="video/webm" />
+    <source src="bg.mp4" type="video/mp4" />
+  </video>
+  <div class="bg-overlay"></div>
+
+  <!-- Top Navy Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('drawerBg').classList.add('open')">☰</button>
+      <div class="crest">UB</div>
+      <div>
+        <div class="brand-title">University of Bohol</div>
+        <div class="brand-sub">Clinic RFID Log</div>
+      </div>
     </div>
-    <div id="mobileMenu" class="mobile-menu">
-      <a href="#services" class="link" onclick="closeMobile()">Services</a>
-      <a href="#hours" class="link" onclick="closeMobile()">Clinic Hours</a>
-      <a href="#admin" class="link" onclick="closeMobile()">Admin</a>
-      <button class="btn btn-gold" onclick="closeMobile(); openModal('apptModal')">Book Appointment</button>
-      <button class="btn btn-outline" onclick="closeMobile(); openModal('regModal')">Register Student</button>
+    <div class="topbar-right">
+      <div class="nav-actions">
+        <button class="btn btn-outline btn-sm" onclick="showView('scannerView')">RFID Scanner</button>
+        <button class="btn btn-gold btn-sm" onclick="openModal('apptModal')">Book Appointment</button>
+        <button class="btn btn-outline btn-sm" onclick="openModal('regModal')">Register Student</button>
+        <button class="btn btn-outline btn-sm" onclick="showView('adminView')">Admin</button>
+      </div>
+      <div class="clock-box">
+        <div id="clockTime" class="clock-time">--:--:-- --</div>
+        <div id="clockDate" class="clock-date">---</div>
+      </div>
     </div>
   </header>
 
-  <!-- Main Banner -->
-  <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-badge">Ma. Clara St., Tagbilaran City, Bohol</div>
-      <h1>Campus Health & Student Medical Services</h1>
-      <p>Book a clinic visit online or fill out your official Student Health Record form ready for printing on long bond paper.</p>
-      <div class="hero-actions">
-        <button class="btn btn-gold" onclick="openModal('apptModal')">Book Appointment</button>
-        <button class="btn btn-outline" onclick="openModal('regModal')">Register Student</button>
-      </div>
+  <!-- Slide-out Drawer -->
+  <div id="drawerBg" class="drawer-bg" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="drawer">
+      <h3>UB Medical Clinic</h3>
+      <button onclick="closeDrawer(); showView('scannerView')">RFID Scanner & Today's Log</button>
+      <button onclick="closeDrawer(); openModal('apptModal')">Book Appointment</button>
+      <button onclick="closeDrawer(); openModal('regModal')">Register Student (Long Bond PDF)</button>
+      <button onclick="closeDrawer(); openModal('linkAcctModal')">Link Student Account</button>
+      <button onclick="closeDrawer(); showView('adminView')">Admin Portal</button>
+      <button id="drawerLogoutBtn" style="display:none; background:#7f1d1d;" onclick="closeDrawer(); adminLogout()">Sign Out of Admin</button>
     </div>
-  </section>
+  </div>
 
-  <!-- Clinic Services & Hours (Doctors & Reviews removed) -->
-  <section id="services" class="section">
-    <h2>Clinic Services</h2>
-    <p class="section-sub">Primary medical and dental care for enrolled students and campus personnel.</p>
-    <div class="grid-3">
-      <div class="card">
-        <h3>Medical Consultation</h3>
-        <p>General check-ups, acute illness evaluation, blood pressure monitoring, and medical clearances.</p>
+  <!-- VIEW 1: FRONT-DESK RFID SCANNER KIOSK ("Ready to scan") -->
+  <main id="scannerView" class="shell">
+    <div class="main-card">
+      <!-- Ready to Scan Status Banner -->
+      <div id="scanBanner" class="scan-banner">
+        <div class="scan-icon">💳</div>
+        <div>
+          <div id="scanTitle" class="scan-title">Ready to scan</div>
+          <div id="scanSub" class="scan-sub">Tap an RFID card on the reader.</div>
+        </div>
       </div>
-      <div class="card gold">
-        <h3>Student Health Records</h3>
-        <p>Enrollment and annual physical examination records formatted for official clinic filing.</p>
+
+      <!-- Purpose & Remarks (Optional) -->
+      <div class="filter-grid">
+        <div class="field">
+          <label for="kioskPurpose">Purpose</label>
+          <select id="kioskPurpose">
+            <option>Consultation</option>
+            <option>First Aid</option>
+            <option>BP Check</option>
+            <option>Medical Clearance</option>
+            <option>Medicine</option>
+            <option>Dental</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="kioskRemarks">Remarks (Optional)</label>
+          <input id="kioskRemarks" placeholder="e.g., Headache, fever, medical excuse" />
+        </div>
       </div>
-      <div class="card crimson">
-        <h3>First Aid & Emergency Care</h3>
-        <p>Immediate campus response, wound care, and hospital referral coordination.</p>
+
+      <!-- No Reader? Enter the RFID Number -->
+      <div class="field">
+        <label for="kioskRfidInput">No reader? Enter the RFID number</label>
+        <form class="inline-row" onsubmit="event.preventDefault(); submitKioskRfid(document.getElementById('kioskRfidInput').value);">
+          <input id="kioskRfidInput" placeholder="Enter or tap RFID number..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Log visit</button>
+        </form>
       </div>
+
+      <!-- Can't Scan? Search by Name, Student ID or RFID Number -->
+      <div class="field">
+        <label for="kioskSearchInput">Can't scan? Search by name, student ID or RFID number</label>
+        <input id="kioskSearchInput" placeholder="e.g. Sayson, 2501-1340, or part of an RFID number" oninput="searchKioskStudents(this.value)" autocomplete="off" />
+      </div>
+      <div id="kioskSearchResults" style="margin-bottom:1.1rem;"></div>
+
+      <!-- Today's Log -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+        <span class="sec-label">Today's Log</span>
+        <button class="btn btn-outline btn-sm" onclick="loadTodaysLog()">Refresh</button>
+      </div>
+      <div id="todaysLogBox" class="data-box"></div>
     </div>
-  </section>
+  </main>
 
-  <section id="hours" class="section" style="padding-top: 0;">
-    <div class="card">
-      <h3>Clinic Hours & Location</h3>
-      <p><strong>Monday to Friday:</strong> 8:00 AM – 5:30 PM  |  <strong>Location:</strong> Medical Clinic, University of Bohol, Ma. Clara St., Tagbilaran City</p>
-    </div>
-  </section>
-
-  <!-- Admin Portal -->
-  <section id="admin" class="section">
-    <h2>Clinic Staff & Admin Portal</h2>
-    <p class="section-sub">Log student visits by name or RFID, manage student records, and view appointment requests.</p>
-
-    <div id="adminLoginBox" class="admin-box" style="max-width: 440px;">
+  <!-- VIEW 2: ADMIN PORTAL (6-Tab Dashboard) -->
+  <main id="adminView" class="shell" style="display:none;">
+    <div id="adminLoginCard" class="main-card" style="max-width:430px; margin:2rem auto;">
+      <h1 style="font-family:Georgia,serif; font-size:1.45rem; margin-bottom:0.25rem;">Admin Sign In</h1>
+      <p style="color:var(--muted); font-size:0.86rem; margin-bottom:1rem;">Enter your clinic admin username and password.</p>
       <div id="loginAlert" class="alert"></div>
       <form id="adminLoginForm">
         <div class="field">
-          <label for="adminUser">Admin Username</label>
-          <input id="adminUser" required autocomplete="username" />
+          <label>Admin Username</label>
+          <input id="adminUser" required autocomplete="off" />
         </div>
         <div class="field">
-          <label for="adminPass">Admin Password</label>
-          <input id="adminPass" type="password" required autocomplete="current-password" />
+          <label>Admin Password</label>
+          <input id="adminPass" type="password" required />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Sign In as Admin</button>
       </form>
     </div>
 
-    <div id="adminDashboard" class="admin-box" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
-        <strong>Logged in as Clinic Admin</strong>
-        <button class="btn btn-outline" onclick="adminLogout()">Log Out</button>
+    <div id="adminDashCard" class="main-card" style="display:none;">
+      <div class="admin-head">
+        <div>
+          <h1>Admin</h1>
+          <div id="signedInText" class="signed-in">Signed in as Jennifer Ayento (Admin)</div>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="openModal('addStudentModal')">+ Add student</button>
+          <button class="btn btn-outline" onclick="adminLogout()">Sign out</button>
+        </div>
       </div>
 
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('tabAttendance', this)">Log Attendance</button>
-        <button class="tab-btn" onclick="switchTab('tabStudents', this)">Students</button>
-        <button class="tab-btn" onclick="switchTab('tabAppointments', this)">Appointments</button>
+      <div class="tab-bar">
+        <button class="tab-link active" onclick="switchAdminTab('tabStudents', this)">Students</button>
+        <button class="tab-link" onclick="switchAdminTab('tabRecords', this)">Clinic records</button>
+        <button class="tab-link" onclick="switchAdminTab('tabAnalytics', this)">Analytics</button>
+        <button class="tab-link" onclick="switchAdminTab('tabPdf', this)">PDF reports</button>
+        <button class="tab-link" onclick="switchAdminTab('tabConsultations', this)">Consultation requests</button>
+        <button class="tab-link" onclick="switchAdminTab('tabAccounts', this)">Student accounts</button>
       </div>
 
       <div id="adminAlert" class="alert"></div>
 
-      <!-- Tab 1: Log Attendance (Search a student box ABOVE RFID box) -->
-      <div id="tabAttendance" class="tab-pane active">
-        <div class="card" style="margin-bottom: 1.25rem;">
-          <h3>1. Search a Student (Works With or Without RFID Card)</h3>
-          <div class="form-grid" style="margin-top:0.6rem;">
-            <div class="field">
-              <label for="attSearchInput">Student Name, ID No., or RFID</label>
-              <input id="attSearchInput" placeholder="Type student name..." oninput="searchForAttendance(this.value)" />
-            </div>
-            <div class="field">
-              <label for="attReason">Reason / Chief Complaint (Optional)</label>
-              <input id="attReason" placeholder="e.g., Headache, BP check" />
-            </div>
+      <!-- TAB 1: STUDENTS -->
+      <div id="tabStudents" class="tab-pane active">
+        <div class="filter-grid">
+          <div class="field">
+            <label>Search</label>
+            <input id="stuSearch" placeholder="Name or student ID" oninput="loadStudents()" />
           </div>
-          <div id="attSearchResults"></div>
+          <div class="field">
+            <label>Department</label>
+            <select id="stuDept" onchange="populateCourses('stuDept','stuCourse'); loadStudents()"></select>
+          </div>
+          <div class="field">
+            <label>Course</label>
+            <select id="stuCourse" disabled onchange="loadStudents()">
+              <option value="">Select a department first</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Year Level</label>
+            <select id="stuYear" onchange="loadStudents()">
+              <option value="">All years</option>
+              <option>1st Year</option>
+              <option>2nd Year</option>
+              <option>3rd Year</option>
+              <option>4th Year</option>
+              <option>5th Year</option>
+            </select>
+          </div>
         </div>
-
-        <div class="card gold" style="margin-bottom: 1.25rem;">
-          <h3>2. Tap RFID Card</h3>
-          <form id="rfidForm" style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.6rem;">
-            <input id="rfidTapInput" placeholder="Focus here and tap student RFID card..." style="flex:1; min-width:220px;" />
-            <button type="submit" class="btn btn-primary">Log RFID</button>
-          </form>
-        </div>
-
-        <h3>Recent Clinic Visits</h3>
-        <div id="visitsTableWrap"></div>
+        <div id="studentsBox" class="data-box"></div>
       </div>
 
-      <!-- Tab 2: Students -->
-      <div id="tabStudents" class="tab-pane">
-        <div class="card" style="margin-bottom: 1.25rem;">
-          <h3>Add Student to Database (RFID Optional)</h3>
-          <form id="addStudentForm" class="form-grid" style="margin-top:0.6rem;">
+      <!-- TAB 2: CLINIC RECORDS -->
+      <div id="tabRecords" class="tab-pane">
+        <div class="period-row" id="recPeriodRow">
+          <span class="period-label">Period</span>
+          <button class="pill" onclick="setRecPeriod('today', this)">Today</button>
+          <button class="pill" onclick="setRecPeriod('month', this)">This month</button>
+          <button class="pill" onclick="setRecPeriod('year', this)">This year</button>
+          <button class="pill active" onclick="setRecPeriod('all', this)">All time</button>
+        </div>
+
+        <div class="filter-grid">
+          <div class="field">
+            <label>From</label>
+            <input id="recFrom" type="date" onchange="loadClinicRecords()" />
+          </div>
+          <div class="field">
+            <label>To</label>
+            <input id="recTo" type="date" onchange="loadClinicRecords()" />
+          </div>
+          <div class="field">
+            <label>Search</label>
+            <input id="recSearch" placeholder="Name, ID, remarks" oninput="loadClinicRecords()" />
+          </div>
+          <div class="field">
+            <label>Purpose</label>
+            <select id="recPurpose" onchange="loadClinicRecords()">
+              <option value="">All purposes</option>
+              <option>Consultation</option>
+              <option>First Aid</option>
+              <option>BP Check</option>
+              <option>Medical Clearance</option>
+              <option>Medicine</option>
+              <option>Dental</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Department</label>
+            <select id="recDept" onchange="populateCourses('recDept','recCourse'); loadClinicRecords()"></select>
+          </div>
+          <div class="field">
+            <label>Course</label>
+            <select id="recCourse" disabled onchange="loadClinicRecords()">
+              <option value="">Select a department</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Year Level</label>
+            <select id="recYear" onchange="loadClinicRecords()">
+              <option value="">All years</option>
+              <option>1st Year</option>
+              <option>2nd Year</option>
+              <option>3rd Year</option>
+              <option>4th Year</option>
+              <option>5th Year</option>
+            </select>
+          </div>
+        </div>
+        <div id="recordsBox" class="data-box"></div>
+      </div>
+
+      <!-- TAB 3: ANALYTICS -->
+      <div id="tabAnalytics" class="tab-pane">
+        <div class="filter-grid">
+          <div class="field">
+            <label>Day</label>
+            <input id="anaDay" type="date" onchange="loadAnalytics()" />
+          </div>
+          <div class="field">
+            <label>Month</label>
+            <input id="anaMonth" type="month" onchange="loadAnalytics()" />
+          </div>
+          <div class="field">
+            <label>Year</label>
+            <input id="anaYear" type="number" min="2020" max="2035" onchange="loadAnalytics()" />
+          </div>
+          <div class="field">
+            <label>Breakdown Charts For</label>
+            <select id="anaScope" onchange="loadAnalytics()">
+              <option value="month">Selected month</option>
+              <option value="day">Selected day</option>
+              <option value="year">Selected year</option>
+              <option value="all">All time</option>
+            </select>
+          </div>
+        </div>
+        <div id="analyticsBox" class="data-box"></div>
+      </div>
+
+      <!-- TAB 4: PDF REPORTS -->
+      <div id="tabPdf" class="tab-pane">
+        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:0.9rem;">
+          Pick which students to include, then download. Every report is grouped by course and year level and includes how many students logged a clinic visit on the chosen day, month and year.
+        </p>
+        <div class="period-row" id="pdfPeriodRow">
+          <span class="period-label">Period</span>
+          <button class="pill" onclick="setPdfPeriod('today', this)">Today</button>
+          <button class="pill" onclick="setPdfPeriod('month', this)">This month</button>
+          <button class="pill" onclick="setPdfPeriod('year', this)">This year</button>
+          <button class="pill active" onclick="setPdfPeriod('all', this)">All time</button>
+        </div>
+
+        <div class="filter-grid">
+          <div class="field">
+            <label>Department</label>
+            <select id="pdfDept" onchange="populateCourses('pdfDept','pdfCourse')"></select>
+          </div>
+          <div class="field">
+            <label>Course</label>
+            <select id="pdfCourse" disabled>
+              <option value="">Select a department</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Year Level</label>
+            <select id="pdfYear">
+              <option value="">All years</option>
+              <option>1st Year</option>
+              <option>2nd Year</option>
+              <option>3rd Year</option>
+              <option>4th Year</option>
+              <option>5th Year</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Counts for Day / Month / Year of</label>
+            <input id="pdfRefDate" type="date" />
+          </div>
+          <div class="field">
+            <label>From</label>
+            <input id="pdfFrom" type="date" />
+          </div>
+          <div class="field">
+            <label>To</label>
+            <input id="pdfTo" type="date" />
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="report-card">
+            <div>
+              <h3>Student list</h3>
+              <p>Personal info of every student, grouped by course and year, with visit counts and last visit.</p>
+            </div>
+            <button class="btn btn-primary" onclick="downloadAdminReport('student-list')">Download PDF</button>
+          </div>
+          <div class="report-card">
+            <div>
+              <h3>Clinic visit records</h3>
+              <p>Every clinic visit (date, purpose, remarks) grouped by the student's course and year.</p>
+            </div>
+            <button class="btn btn-primary" onclick="downloadAdminReport('visit-records')">Download PDF</button>
+          </div>
+          <div class="report-card">
+            <div>
+              <h3>Student record forms</h3>
+              <p>One clinic record form per student: personal info plus their full visit history.</p>
+            </div>
+            <button class="btn btn-primary" onclick="downloadAdminReport('student-forms')">Download PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: CONSULTATION REQUESTS -->
+      <div id="tabConsultations" class="tab-pane">
+        <div class="field">
+          <label>Show</label>
+          <select id="consultStatus" onchange="loadConsultations()">
+            <option value="pending">pending</option>
+            <option value="confirmed">confirmed</option>
+            <option value="completed">completed</option>
+            <option value="cancelled">cancelled</option>
+            <option value="all">all</option>
+          </select>
+        </div>
+        <div id="consultationsBox" class="data-box"></div>
+      </div>
+
+      <!-- TAB 6: STUDENT ACCOUNTS -->
+      <div id="tabAccounts" class="tab-pane">
+        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:1rem;">
+          Students create their own account, then link it to a Student ID. Approve a link only after you have confirmed that the person really owns that ID (for example, by checking their school ID).
+        </p>
+        <div id="accountsBox" class="data-box"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: + ADD STUDENT -->
+  <div id="addStudentModal" class="modal-bg" onclick="if(event.target===this) closeModal('addStudentModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <strong>+ Add Student</strong>
+        <button class="modal-close" onclick="closeModal('addStudentModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="addStuAlert" class="alert"></div>
+        <form id="addStudentForm">
+          <div class="filter-grid">
             <div class="field">
               <label>Full Name *</label>
               <input name="full_name" required placeholder="Dela Cruz, Juan M." />
@@ -241,49 +700,46 @@
               <label>Student ID No.</label>
               <input name="student_no" placeholder="2026-00123" />
             </div>
+          </div>
+          <div class="filter-grid">
+            <div class="field">
+              <label>Department</label>
+              <select id="modalDept" name="department" onchange="populateCourses('modalDept','modalCourse')"></select>
+            </div>
             <div class="field">
               <label>Course</label>
-              <input name="course" placeholder="BSN / BSIT / BSBA" />
+              <select id="modalCourse" name="course" disabled>
+                <option value="">Select a department first</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-grid">
+            <div class="field">
+              <label>Year Level</label>
+              <select name="year_level">
+                <option value="">Select year level</option>
+                <option>1st Year</option>
+                <option>2nd Year</option>
+                <option>3rd Year</option>
+                <option>4th Year</option>
+                <option>5th Year</option>
+              </select>
             </div>
             <div class="field">
-              <label>RFID Number (Leave blank if none)</label>
-              <input name="rfid" placeholder="Optional" />
+              <label>RFID Number (Optional — leave blank if none)</label>
+              <input name="rfid" placeholder="Tap RFID or leave blank" />
             </div>
-            <div class="field" style="justify-content:flex-end;">
-              <button type="submit" class="btn btn-primary">Save Student</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="field">
-          <label for="studentTabSearch">Search Saved Students (Name, ID No., or RFID)</label>
-          <input id="studentTabSearch" placeholder="Type name, ID number, or RFID..." oninput="searchStudentTab(this.value)" />
-        </div>
-        <div id="studentsTableWrap"></div>
-      </div>
-
-      <!-- Tab 3: Appointments -->
-      <div id="tabAppointments" class="tab-pane">
-        <h3>Online Appointment Requests</h3>
-        <div id="appointmentsTableWrap"></div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-top:1rem;">
+            <button type="button" class="btn btn-outline" onclick="closeModal('addStudentModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Student</button>
+          </div>
+        </form>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Footer (Doctors & Reviews removed) -->
-  <footer>
-    <div class="footer-inner">
-      <div><strong>University of Bohol — Medical Clinic</strong><br />Ma. Clara St., Tagbilaran City, Bohol</div>
-      <div>
-        <a href="#services">Services</a>  • 
-        <a href="#hours">Hours</a>  • 
-        <a href="#" onclick="openModal('apptModal'); return false;">Book Appointment</a>  • 
-        <a href="#" onclick="openModal('regModal'); return false;">Register Student</a>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Modal 1: Book Appointment (Specialty & Doctor removed) -->
+  <!-- MODAL: BOOK APPOINTMENT (No Specialty or Doctor) -->
   <div id="apptModal" class="modal-bg" onclick="if(event.target===this) closeModal('apptModal')">
     <div class="modal">
       <div class="modal-head">
@@ -297,7 +753,7 @@
             <label>Patient Name *</label>
             <input name="full_name" required placeholder="Full Name" />
           </div>
-          <div class="form-grid">
+          <div class="filter-grid">
             <div class="field">
               <label>Phone *</label>
               <input name="phone" required placeholder="09XX XXX XXXX" />
@@ -307,7 +763,7 @@
               <input name="email" type="email" required placeholder="student@universityofbohol.edu.ph" />
             </div>
           </div>
-          <div class="form-grid">
+          <div class="filter-grid">
             <div class="field">
               <label>Preferred Date *</label>
               <input name="preferred_date" type="date" required />
@@ -321,7 +777,6 @@
             <label>Reason for Visit *</label>
             <textarea name="reason" rows="3" required placeholder="Describe your symptoms or purpose of visit"></textarea>
           </div>
-          <p style="font-size:0.83rem; color:var(--muted); margin-bottom:1rem;">Clinic hours: Monday to Friday, 8:00 AM to 5:30 PM. Staff will confirm your slot.</p>
           <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
             <button type="button" class="btn btn-outline" onclick="closeModal('apptModal')">Cancel</button>
             <button type="submit" class="btn btn-primary">Request Appointment</button>
@@ -331,7 +786,7 @@
     </div>
   </div>
 
-  <!-- Modal 2: Register Student -> Student Health Record (Long Bond Paper PDF) -->
+  <!-- MODAL: REGISTER STUDENT -> LONG BOND PAPER (8.5 x 13 in) PDF -->
   <div id="regModal" class="modal-bg" onclick="if(event.target===this) closeModal('regModal')">
     <div class="modal">
       <div class="modal-head">
@@ -340,34 +795,18 @@
       </div>
       <div class="modal-body">
         <div class="privacy-note">
-          <strong>Data Privacy Notice (RA 10173):</strong> Personal information entered below is used solely to generate your printable Student Health Record PDF (8.5 × 13 in long bond paper) and is <strong>not</strong> stored on the server. Sections from <em>Heredofamilial Diseases</em> onward remain blank for the clinic physician to fill out after printing.
+          <strong>Data Privacy Notice (RA 10173):</strong> Personal information entered below is used solely to generate your printable Student Health Record PDF (8.5 × 13 in long bond paper) and is <strong>not</strong> stored on the server. Sections from <em>Heredofamilial Diseases</em> onward remain blank for the clinic physician.
         </div>
         <div id="regAlert" class="alert"></div>
         <form id="healthRecordForm">
-          <div class="form-grid">
-            <div class="field">
-              <label>Family Name *</label>
-              <input name="familyName" required />
-            </div>
-            <div class="field">
-              <label>First Name *</label>
-              <input name="firstName" required />
-            </div>
-            <div class="field">
-              <label>Middle Name *</label>
-              <input name="middleName" required />
-            </div>
+          <div class="filter-grid">
+            <div class="field"><label>Family Name *</label><input name="familyName" required /></div>
+            <div class="field"><label>First Name *</label><input name="firstName" required /></div>
+            <div class="field"><label>Middle Name *</label><input name="middleName" required /></div>
           </div>
-
-          <div class="form-grid">
-            <div class="field">
-              <label>Date of Birth *</label>
-              <input id="dobInput" name="dob" type="date" required oninput="updateAge()" />
-            </div>
-            <div class="field">
-              <label>Age (Auto-filled)</label>
-              <input id="ageDisplay" readonly placeholder="Select DOB" />
-            </div>
+          <div class="filter-grid">
+            <div class="field"><label>Date of Birth *</label><input id="dobInput" name="dob" type="date" required oninput="updateAge()" /></div>
+            <div class="field"><label>Age</label><input id="ageDisplay" readonly placeholder="Auto-filled" /></div>
             <div class="field">
               <label>Sex *</label>
               <select name="sex" required>
@@ -377,54 +816,20 @@
               </select>
             </div>
           </div>
-
-          <div class="form-grid">
-            <div class="field">
-              <label>Telephone / Cellphone # *</label>
-              <input name="phone" required placeholder="09XX XXX XXXX" />
-            </div>
-            <div class="field">
-              <label>Course *</label>
-              <input name="course" required placeholder="e.g., BS Nursing" />
-            </div>
-            <div class="field">
-              <label>ID No. *</label>
-              <input name="idNo" required placeholder="Student ID Number" />
-            </div>
+          <div class="filter-grid">
+            <div class="field"><label>Telephone / Cellphone # *</label><input name="phone" required /></div>
+            <div class="field"><label>Course *</label><input name="course" required /></div>
+            <div class="field"><label>ID No. *</label><input name="idNo" required /></div>
           </div>
-
-          <div class="field">
-            <label>Place of Birth *</label>
-            <input name="placeOfBirth" required placeholder="City / Municipality, Province" />
+          <div class="field"><label>Place of Birth *</label><input name="placeOfBirth" required /></div>
+          <div class="field"><label>Home Address *</label><input name="homeAddress" required /></div>
+          <div class="filter-grid">
+            <div class="field"><label>Parents / Guardians *</label><input name="parentsGuardians" required /></div>
+            <div class="field"><label>Parents / Guardians Address *</label><input name="parentsAddress" required /></div>
           </div>
-
-          <div class="field">
-            <label>Home Address *</label>
-            <input name="homeAddress" required placeholder="Street, Barangay, City/Municipality, Province" />
-          </div>
-
-          <div class="form-grid">
-            <div class="field">
-              <label>Parents / Guardians *</label>
-              <input name="parentsGuardians" required />
-            </div>
-            <div class="field">
-              <label>Parents / Guardians Address *</label>
-              <input name="parentsAddress" required />
-            </div>
-          </div>
-
-          <div class="field">
-            <label>Person to Notify in Case of Emergency *</label>
-            <input name="emergencyPerson" required />
-          </div>
-
-          <div class="field">
-            <label>Address and Telephone Number (Emergency Contact) *</label>
-            <input name="emergencyAddressPhone" required placeholder="Complete address and contact number" />
-          </div>
-
-          <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-top:1rem;">
+          <div class="field"><label>Person to Notify in Case of Emergency *</label><input name="emergencyPerson" required /></div>
+          <div class="field"><label>Address and Telephone Number (Emergency) *</label><input name="emergencyAddressPhone" required /></div>
+          <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
             <button type="button" class="btn btn-outline" onclick="closeModal('regModal')">Cancel</button>
             <button type="submit" class="btn btn-primary">Download Long Bond PDF (8.5 × 13 in)</button>
           </div>
@@ -433,15 +838,88 @@
     </div>
   </div>
 
+  <!-- MODAL: STUDENT ACCOUNT LINK REQUEST -->
+  <div id="linkAcctModal" class="modal-bg" onclick="if(event.target===this) closeModal('linkAcctModal')">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <strong>Link Student Account</strong>
+        <button class="modal-close" onclick="closeModal('linkAcctModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="linkAcctAlert" class="alert"></div>
+        <form id="linkAcctForm">
+          <div class="field"><label>Full Name *</label><input name="full_name" required /></div>
+          <div class="field"><label>Student ID No. *</label><input name="student_no" required /></div>
+          <div class="field"><label>UB Email *</label><input name="email" type="email" required /></div>
+          <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
+            <button type="button" class="btn btn-outline" onclick="closeModal('linkAcctModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Submit Link Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const DEPT_COURSES = {
+      'College of Nursing': ['BS Nursing'],
+      'College of Engineering & Technology': ['BS Information Technology', 'BS Computer Science', 'BS Civil Engineering', 'BS Architecture', 'BS Computer Engineering'],
+      'College of Business & Accountancy': ['BS Accountancy', 'BS Business Administration', 'BS Hospitality Management', 'BS Tourism Management'],
+      'Teachers College': ['Bachelor of Elementary Education', 'Bachelor of Secondary Education'],
+      'College of Criminal Justice': ['BS Criminology'],
+      'College of Arts & Sciences': ['BA Political Science', 'BS Psychology', 'BS Biology'],
+      'College of Pharmacy & Allied Health': ['BS Pharmacy', 'BS Medical Technology', 'BS Physical Therapy'],
+      'Senior High School / Basic Ed': ['STEM', 'ABM', 'HUMSS', 'TVL']
+    };
+
+    function initDeptSelects() {
+      const depts = Object.keys(DEPT_COURSES);
+      ['stuDept', 'recDept', 'pdfDept', 'modalDept'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = `<option value="">All departments</option>` +
+          depts.map(d => `<option value="${d}">${d}</option>`).join('');
+      });
+    }
+
+    function populateCourses(deptId, courseId) {
+      const dept = document.getElementById(deptId).value;
+      const cSel = document.getElementById(courseId);
+      if (!dept || !DEPT_COURSES[dept]) {
+        cSel.innerHTML = '<option value="">Select a department first</option>';
+        cSel.disabled = true;
+        return;
+      }
+      cSel.disabled = false;
+      cSel.innerHTML = '<option value="">All courses</option>' +
+        DEPT_COURSES[dept].map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function tickClock() {
+      const now = new Date();
+      document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-US');
+      document.getElementById('clockDate').textContent = now.toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+      });
+    }
+    setInterval(tickClock, 1000);
+    tickClock();
+
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    function closeMobile() { document.getElementById('mobileMenu').classList.remove('open'); }
+    function closeDrawer() { document.getElementById('drawerBg').classList.remove('open'); }
+
+    function showView(viewId) {
+      document.getElementById('scannerView').style.display = viewId === 'scannerView' ? 'block' : 'none';
+      document.getElementById('adminView').style.display = viewId === 'adminView' ? 'block' : 'none';
+      if (viewId === 'scannerView') loadTodaysLog();
+      if (viewId === 'adminView') checkAdmin();
+    }
 
     function showAlert(id, msg, ok = true) {
       const el = document.getElementById(id);
       el.textContent = msg;
       el.className = 'alert ' + (ok ? 'ok' : 'err');
+      setTimeout(() => { el.className = 'alert'; }, 5000);
     }
 
     function updateAge() {
@@ -455,29 +933,163 @@
       document.getElementById('ageDisplay').value = age >= 0 ? age : '';
     }
 
-    // Book Appointment Submit
+    // --- KIOSK RFID SCANNER LOGIC ---
+    let bannerTimer = null;
+    function setScanBanner(state, title, sub) {
+      const banner = document.getElementById('scanBanner');
+      banner.className = 'scan-banner' + (state ? ' ' + state : '');
+      document.getElementById('scanTitle').textContent = title;
+      document.getElementById('scanSub').textContent = sub;
+      clearTimeout(bannerTimer);
+      if (state) {
+        bannerTimer = setTimeout(() => {
+          banner.className = 'scan-banner';
+          document.getElementById('scanTitle').textContent = 'Ready to scan';
+          document.getElementById('scanSub').textContent = 'Tap an RFID card on the reader.';
+        }, 4500);
+      }
+    }
+
+    // Automatic USB RFID Reader Listener (when scanner view is visible & no input is focused)
+    let rfidBuffer = '';
+    let rfidLastKeyTime = 0;
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('scannerView').style.display === 'none') return;
+      if (document.querySelector('.modal-bg.open')) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const now = Date.now();
+      if (now - rfidLastKeyTime > 120) rfidBuffer = '';
+      rfidLastKeyTime = now;
+
+      if (e.key === 'Enter' && rfidBuffer.length >= 4) {
+        e.preventDefault();
+        const code = rfidBuffer;
+        rfidBuffer = '';
+        submitKioskRfid(code);
+      } else if (e.key.length === 1) {
+        rfidBuffer += e.key;
+      }
+    });
+
+    async function submitKioskRfid(rawCode) {
+      const rfid = String(rawCode || '').trim();
+      if (!rfid) return;
+      const purpose = document.getElementById('kioskPurpose').value;
+      const reason = document.getElementById('kioskRemarks').value;
+
+      const res = await fetch('/api/visits/rfid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rfid, purpose, reason }),
+      });
+      const data = await res.json();
+      document.getElementById('kioskRfidInput').value = '';
+
+      if (!res.ok) {
+        setScanBanner('error', 'RFID not registered', `No student found for RFID "${rfid}". Add the student in Admin first.`);
+        return;
+      }
+      if (data.duplicate) {
+        setScanBanner('warn', `Already logged: ${data.student.full_name}`, 'Duplicate scan within 30 seconds ignored.');
+      } else {
+        setScanBanner('success', `Visit logged: ${data.student.full_name}`, `${data.student.student_no || 'No ID'} • ${data.student.course || ''} ${data.student.year_level || ''} (${purpose})`);
+      }
+      loadTodaysLog();
+    }
+
+    async function searchKioskStudents(q) {
+      const wrap = document.getElementById('kioskSearchResults');
+      if (!q.trim()) { wrap.innerHTML = ''; return; }
+      const res = await fetch('/api/students/search?q=' + encodeURIComponent(q));
+      const data = await res.json();
+      const list = Array.isArray(data.students) ? data.students : [];
+      if (!list.length) {
+        wrap.innerHTML = '<div style="font-size:0.84rem; color:var(--muted);">No matching student found.</div>';
+        return;
+      }
+      wrap.innerHTML = `<div class="data-box" style="min-height:auto; padding:0.45rem;"><table><tbody>` +
+        list.slice(0, 8).map(s => `<tr>
+          <td><strong>${s.full_name}</strong></td>
+          <td>${s.student_no || 'No ID'}</td>
+          <td>${s.course || '—'} ${s.year_level || ''}</td>
+          <td>${s.rfid || '<span style="color:#94a3b8;">No RFID</span>'}</td>
+          <td><button class="btn btn-primary btn-sm" onclick="logKioskManual(${s.id})">Log visit</button></td>
+        </tr>`).join('') + `</tbody></table></div>`;
+    }
+
+    async function logKioskManual(studentId) {
+      const purpose = document.getElementById('kioskPurpose').value;
+      const reason = document.getElementById('kioskRemarks').value;
+      const res = await fetch('/api/visits/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: studentId, purpose, reason }),
+      });
+      const data = await res.json();
+      if (res.ok && data.student) {
+        document.getElementById('kioskSearchInput').value = '';
+        document.getElementById('kioskSearchResults').innerHTML = '';
+        setScanBanner('success', `Visit logged: ${data.student.full_name}`, `${data.student.student_no || 'No ID'} • ${purpose} (Manual entry)`);
+        loadTodaysLog();
+      }
+    }
+
+    async function loadTodaysLog() {
+      const box = document.getElementById('todaysLogBox');
+      try {
+        const res = await fetch('/api/visits/today');
+        const data = await res.json();
+        const rows = Array.isArray(data.visits) ? data.visits : [];
+        if (!rows.length) {
+          box.innerHTML = '<div class="empty-msg">No visits logged today yet.</div>';
+          return;
+        }
+        box.innerHTML = `<table><thead><tr><th>Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th></tr></thead><tbody>` +
+          rows.map(v => `<tr>
+            <td>${new Date(v.logged_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+            <td>${v.student_no || '—'}</td>
+            <td><strong>${v.full_name}</strong></td>
+            <td>${v.course || '—'} ${v.year_level || ''}</td>
+            <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
+            <td>${v.reason || '—'}</td>
+          </tr>`).join('') + `</tbody></table>`;
+      } catch (_err) {
+        box.innerHTML = '<div class="empty-msg">Unable to connect to server.</div>';
+      }
+    }
+
+    // --- PUBLIC MODALS ---
     document.getElementById('apptForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/appointments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok) return showAlert('apptAlert', data.error || 'Error submitting appointment', false);
       e.target.reset();
-      showAlert('apptAlert', 'Appointment request submitted! Clinic staff will confirm your slot.');
+      showAlert('apptAlert', 'Consultation request submitted! Clinic staff will review it shortly.');
     });
 
-    // Register Student -> Generate & Download Long Bond PDF
+    document.getElementById('linkAcctForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/student-accounts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return showAlert('linkAcctAlert', data.error || 'Failed to submit', false);
+      e.target.reset();
+      showAlert('linkAcctAlert', 'Account link request submitted! Present your school ID at the clinic for approval.');
+    });
+
     document.getElementById('healthRecordForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/health-record-pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -495,13 +1107,16 @@
       showAlert('regAlert', 'PDF downloaded! Print at 100% scale on 8.5 × 13 in long bond paper.');
     });
 
-    // Admin Session & Tabs
+    // --- ADMIN PORTAL ---
     async function checkAdmin() {
       const res = await fetch('/api/admin/me');
-      const { isAdmin } = await res.json();
-      document.getElementById('adminLoginBox').style.display = isAdmin ? 'none' : 'block';
-      document.getElementById('adminDashboard').style.display = isAdmin ? 'block' : 'none';
-      if (isAdmin) { loadVisits(); searchStudentTab(''); loadAppointments(); }
+      const data = await res.json();
+      const isAdmin = Boolean(data.isAdmin);
+      document.getElementById('adminLoginCard').style.display = isAdmin ? 'none' : 'block';
+      document.getElementById('adminDashCard').style.display = isAdmin ? 'block' : 'none';
+      document.getElementById('drawerLogoutBtn').style.display = isAdmin ? 'block' : 'none';
+      if (data.adminName) document.getElementById('signedInText').textContent = 'Signed in as ' + data.adminName;
+      if (isAdmin) loadStudents();
     }
 
     document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
@@ -510,12 +1125,12 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: document.getElementById('adminUser').value,
+          username: document.getElementById('adminUser').value.trim(),
           password: document.getElementById('adminPass').value,
         }),
       });
       const data = await res.json();
-      if (!res.ok) return showAlert('loginAlert', data.error || 'Login failed', false);
+      if (!res.ok) return showAlert('loginAlert', data.error || 'Invalid admin credentials.', false);
       checkAdmin();
     });
 
@@ -524,111 +1139,243 @@
       checkAdmin();
     }
 
-    function switchTab(paneId, btn) {
+    function switchAdminTab(paneId, btn) {
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-link').forEach(b => b.classList.remove('active'));
       document.getElementById(paneId).classList.add('active');
       btn.classList.add('active');
-      if (paneId === 'tabAppointments') loadAppointments();
-      if (paneId === 'tabStudents') searchStudentTab(document.getElementById('studentTabSearch').value);
-      if (paneId === 'tabAttendance') loadVisits();
-    }
-
-    // Attendance Search (No-RFID & RFID students)
-    async function searchForAttendance(q) {
-      const wrap = document.getElementById('attSearchResults');
-      if (!q.trim()) { wrap.innerHTML = ''; return; }
-      const res = await fetch('/api/students/search?q=' + encodeURIComponent(q));
-      const { students = [] } = await res.json();
-      if (!students.length) { wrap.innerHTML = '<p style="color:#64748b;font-size:0.9rem;">No matching student found.</p>'; return; }
-      wrap.innerHTML = '<table><thead><tr><th>Name</th><th>ID No.</th><th>Course</th><th>RFID</th><th>Action</th></tr></thead><tbody>' +
-        students.map(s => `<tr>
-          <td>${s.full_name}</td>
-          <td>${s.student_no || '—'}</td>
-          <td>${s.course || '—'}</td>
-          <td>${s.rfid || '<em>No RFID</em>'}</td>
-          <td><button class="btn btn-primary" onclick="logManual(${s.id}, '${s.full_name.replace(/'/g, "\\'")}')">Log Visit</button></td>
-        </tr>`).join('') + '</tbody></table>';
-    }
-
-    async function logManual(studentId, name) {
-      const reason = document.getElementById('attReason').value;
-      const res = await fetch('/api/visits/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ student_id: studentId, reason }),
-      });
-      if (res.ok) {
-        showAlert('adminAlert', `Logged manual visit for ${name}.`);
-        document.getElementById('attSearchInput').value = '';
-        document.getElementById('attSearchResults').innerHTML = '';
-        loadVisits();
-      }
-    }
-
-    document.getElementById('rfidForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = document.getElementById('rfidTapInput');
-      const res = await fetch('/api/visits/rfid', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rfid: input.value }),
-      });
-      const data = await res.json();
-      input.value = '';
-      if (!res.ok) return showAlert('adminAlert', data.error || 'RFID failed', false);
-      showAlert('adminAlert', data.duplicate
-        ? `Already logged ${data.student.full_name} a moment ago.`
-        : `Logged RFID visit for ${data.student.full_name}.`);
-      loadVisits();
-    });
-
-    async function loadVisits() {
-      const res = await fetch('/api/visits');
-      if (!res.ok) return;
-      const { visits = [] } = await res.json();
-      document.getElementById('visitsTableWrap').innerHTML = visits.length
-        ? '<table><thead><tr><th>Time</th><th>Student</th><th>ID No.</th><th>Method</th><th>Reason</th></tr></thead><tbody>' +
-          visits.map(v => `<tr><td>${new Date(v.logged_at).toLocaleString()}</td><td>${v.full_name}</td><td>${v.student_no || '—'}</td><td>${v.method}</td><td>${v.reason || '—'}</td></tr>`).join('') + '</tbody></table>'
-        : '<p style="color:#64748b;">No visits logged yet.</p>';
+      if (paneId === 'tabStudents') loadStudents();
+      if (paneId === 'tabRecords') loadClinicRecords();
+      if (paneId === 'tabAnalytics') loadAnalytics();
+      if (paneId === 'tabConsultations') loadConsultations();
+      if (paneId === 'tabAccounts') loadStudentAccounts();
     }
 
     document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/students', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       const data = await res.json();
-      if (!res.ok) return showAlert('adminAlert', data.error || 'Failed to add student', false);
+      if (!res.ok) return showAlert('addStuAlert', data.error || 'Failed to save student', false);
       e.target.reset();
-      showAlert('adminAlert', `Saved ${data.student.full_name} to Supabase!`);
-      searchStudentTab('');
+      populateCourses('modalDept', 'modalCourse');
+      closeModal('addStudentModal');
+      showAlert('adminAlert', `Added student: ${data.student.full_name}`);
+      loadStudents();
     });
 
-    async function searchStudentTab(q) {
-      const res = await fetch('/api/students/search?q=' + encodeURIComponent(q || ''));
-      if (!res.ok) return;
-      const { students = [] } = await res.json();
-      document.getElementById('studentsTableWrap').innerHTML = students.length
-        ? '<table><thead><tr><th>Name</th><th>ID No.</th><th>Course</th><th>RFID</th></tr></thead><tbody>' +
-          students.map(s => `<tr><td>${s.full_name}</td><td>${s.student_no || '—'}</td><td>${s.course || '—'}</td><td>${s.rfid || '<em>No RFID</em>'}</td></tr>`).join('') + '</tbody></table>'
-        : '<p style="color:#64748b;">No students found.</p>';
+    async function loadStudents() {
+      const params = new URLSearchParams({
+        q: document.getElementById('stuSearch').value,
+        department: document.getElementById('stuDept').value,
+        course: document.getElementById('stuCourse').value,
+        year_level: document.getElementById('stuYear').value,
+      });
+      const res = await fetch('/api/students/search?' + params.toString());
+      const data = await res.json();
+      const list = Array.isArray(data.students) ? data.students : [];
+      const box = document.getElementById('studentsBox');
+      if (!list.length) {
+        box.innerHTML = '<div class="empty-msg">No students found. Click "+ Add student" at the top right to add one.</div>';
+        return;
+      }
+      box.innerHTML = `<table><thead><tr><th>Student ID</th><th>Full Name</th><th>Department</th><th>Course</th><th>Year</th><th>RFID</th><th>Actions</th></tr></thead><tbody>` +
+        list.map(s => `<tr>
+          <td>${s.student_no || '—'}</td>
+          <td><strong>${s.full_name}</strong></td>
+          <td>${s.department || '—'}</td>
+          <td>${s.course || '—'}</td>
+          <td>${s.year_level || '—'}</td>
+          <td>${s.rfid || '<span style="color:#94a3b8;">No RFID</span>'}</td>
+          <td style="display:flex; gap:0.4rem;">
+            <button class="btn btn-primary btn-sm" onclick="logAdminManual(${s.id}, '${s.full_name.replace(/'/g, "\\'")}')">Log Visit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">Delete</button>
+          </td>
+        </tr>`).join('') + `</tbody></table>`;
     }
 
-    async function loadAppointments() {
-      const res = await fetch('/api/appointments');
-      if (!res.ok) return;
-      const { appointments = [] } = await res.json();
-      document.getElementById('appointmentsTableWrap').innerHTML = appointments.length
-        ? '<table><thead><tr><th>Patient</th><th>Contact</th><th>Date</th><th>Time</th><th>Reason</th></tr></thead><tbody>' +
-          appointments.map(a => `<tr><td>${a.full_name}</td><td>${a.contact || '—'}</td><td>${String(a.preferred_date).slice(0,10)}</td><td>${a.preferred_time || '—'}</td><td>${a.reason || '—'}</td></tr>`).join('') + '</tbody></table>'
-        : '<p style="color:#64748b;">No appointment requests yet.</p>';
+    async function logAdminManual(studentId, name) {
+      const res = await fetch('/api/visits/manual', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: studentId, purpose: 'Consultation' })
+      });
+      if (res.ok) showAlert('adminAlert', `Logged clinic visit for ${name}.`);
     }
 
-    checkAdmin();
+    async function deleteStudent(id) {
+      if (!confirm('Delete this student and their visit logs?')) return;
+      await fetch('/api/students/' + id, { method: 'DELETE' });
+      loadStudents();
+    }
+
+    let recPeriod = 'all';
+    function setRecPeriod(period, btn) {
+      recPeriod = period;
+      document.querySelectorAll('#recPeriodRow .pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      loadClinicRecords();
+    }
+
+    async function loadClinicRecords() {
+      const params = new URLSearchParams({
+        period: recPeriod,
+        from: document.getElementById('recFrom').value,
+        to: document.getElementById('recTo').value,
+        q: document.getElementById('recSearch').value,
+        purpose: document.getElementById('recPurpose').value,
+        department: document.getElementById('recDept').value,
+        course: document.getElementById('recCourse').value,
+        year_level: document.getElementById('recYear').value,
+      });
+      const res = await fetch('/api/visits?' + params.toString());
+      const data = await res.json();
+      const rows = Array.isArray(data.visits) ? data.visits : [];
+      const box = document.getElementById('recordsBox');
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty-msg">No clinic visit records found for the selected filters.</div>';
+        return;
+      }
+      box.innerHTML = `<table><thead><tr><th>Date & Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
+        rows.map(v => `<tr>
+          <td>${new Date(v.logged_at).toLocaleString()}</td>
+          <td>${v.student_no || '—'}</td>
+          <td><strong>${v.full_name}</strong></td>
+          <td>${v.course || '—'} ${v.year_level || ''}</td>
+          <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
+          <td>${v.reason || '—'}</td>
+          <td>${v.method}</td>
+        </tr>`).join('') + `</tbody></table>`;
+    }
+
+    async function loadAnalytics() {
+      const params = new URLSearchParams({
+        day: document.getElementById('anaDay').value,
+        month: document.getElementById('anaMonth').value,
+        year: document.getElementById('anaYear').value,
+        scope: document.getElementById('anaScope').value,
+      });
+      const res = await fetch('/api/admin/analytics?' + params.toString());
+      const data = await res.json();
+      const box = document.getElementById('analyticsBox');
+      if (!res.ok) { box.innerHTML = '<div class="empty-msg">Could not load analytics.</div>'; return; }
+
+      const renderBars = (title, items) => {
+        const max = Math.max(1, ...items.map(i => i.count));
+        return `<div class="report-card"><div><h3>${title}</h3>` +
+          (items.length
+            ? items.map(i => `<div class="bar-row">
+                <div class="bar-top"><span>${i.label}</span><strong>${i.count}</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.round((i.count / max) * 100)}%"></div></div>
+              </div>`).join('')
+            : '<p>No visits in this period.</p>') + `</div></div>`;
+      };
+
+      const t = data.totals || {};
+      box.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-num">${t.day_visits || 0}</div><div class="kpi-lbl">Selected Day Visits</div></div>
+          <div class="kpi"><div class="kpi-num">${t.month_visits || 0}</div><div class="kpi-lbl">Selected Month Visits</div></div>
+          <div class="kpi"><div class="kpi-num">${t.year_visits || 0}</div><div class="kpi-lbl">Selected Year Visits</div></div>
+          <div class="kpi"><div class="kpi-num">${t.total_students || 0}</div><div class="kpi-lbl">Registered Students</div></div>
+        </div>
+        <div class="chart-grid">
+          ${renderBars('Visits by Purpose', data.byPurpose || [])}
+          ${renderBars('Visits by Department', data.byDepartment || [])}
+          ${renderBars('Visits by Year Level', data.byYearLevel || [])}
+        </div>`;
+    }
+
+    let pdfPeriod = 'all';
+    function setPdfPeriod(period, btn) {
+      pdfPeriod = period;
+      document.querySelectorAll('#pdfPeriodRow .pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function downloadAdminReport(type) {
+      const params = new URLSearchParams({
+        period: pdfPeriod,
+        department: document.getElementById('pdfDept').value,
+        course: document.getElementById('pdfCourse').value,
+        year_level: document.getElementById('pdfYear').value,
+        ref_date: document.getElementById('pdfRefDate').value,
+        from: document.getElementById('pdfFrom').value,
+        to: document.getElementById('pdfTo').value,
+      });
+      window.open(`/api/admin/reports/${type}?` + params.toString(), '_blank');
+    }
+
+    async function loadConsultations() {
+      const status = document.getElementById('consultStatus').value;
+      const res = await fetch('/api/appointments?status=' + encodeURIComponent(status));
+      const data = await res.json();
+      const rows = Array.isArray(data.appointments) ? data.appointments : [];
+      const box = document.getElementById('consultationsBox');
+      if (!rows.length) {
+        box.innerHTML = `<div class="empty-msg">No ${status} consultation requests.</div>`;
+        return;
+      }
+      box.innerHTML = `<table><thead><tr><th>Patient</th><th>Contact</th><th>Date & Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
+        rows.map(a => `<tr>
+          <td><strong>${a.full_name}</strong></td>
+          <td>${a.contact || '—'}</td>
+          <td>${String(a.preferred_date).slice(0,10)} ${a.preferred_time || ''}</td>
+          <td>${a.reason || '—'}</td>
+          <td><span class="badge ${a.status === 'confirmed' ? 'ok' : 'warn'}">${a.status || 'pending'}</span></td>
+          <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="updateConsult(${a.id}, 'confirmed')">Confirm</button>
+            <button class="btn btn-outline btn-sm" onclick="updateConsult(${a.id}, 'completed')">Complete</button>
+            <button class="btn btn-danger btn-sm" onclick="updateConsult(${a.id}, 'cancelled')">Cancel</button>
+          </td>
+        </tr>`).join('') + `</tbody></table>`;
+    }
+
+    async function updateConsult(id, status) {
+      await fetch('/api/appointments/' + id, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status })
+      });
+      loadConsultations();
+    }
+
+    async function loadStudentAccounts() {
+      const res = await fetch('/api/admin/student-accounts');
+      const data = await res.json();
+      const rows = Array.isArray(data.accounts) ? data.accounts : [];
+      const box = document.getElementById('accountsBox');
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty-msg">No student account link requests yet.</div>';
+        return;
+      }
+      box.innerHTML = `<table><thead><tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
+        rows.map(ac => `<tr>
+          <td><strong>${ac.student_no}</strong></td>
+          <td>${ac.full_name}</td>
+          <td>${ac.email}</td>
+          <td><span class="badge ${ac.status === 'approved' ? 'ok' : 'warn'}">${ac.status}</span></td>
+          <td style="display:flex; gap:0.35rem;">
+            <button class="btn btn-primary btn-sm" onclick="updateStudentAccount(${ac.id}, 'approved')">Approve</button>
+            <button class="btn btn-danger btn-sm" onclick="updateStudentAccount(${ac.id}, 'rejected')">Reject</button>
+          </td>
+        </tr>`).join('') + `</tbody></table>`;
+    }
+
+    async function updateStudentAccount(id, status) {
+      await fetch('/api/admin/student-accounts/' + id, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status })
+      });
+      loadStudentAccounts();
+    }
+
+    // Boot
+    const todayIso = new Date().toISOString().slice(0, 10);
+    document.getElementById('anaDay').value = todayIso;
+    document.getElementById('anaMonth').value = todayIso.slice(0, 7);
+    document.getElementById('anaYear').value = new Date().getFullYear();
+    document.getElementById('pdfRefDate').value = todayIso;
+    initDeptSelects();
+    loadTodaysLog();
   </script>
 </body>
 </html>
