@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University of Bohol — Medical Clinic</title>
+  <style>
+    :root {
+      --navy: #14367d;
+      --navy-dark: #0d2557;
+      --gold: #e0a800;
+      --crimson: #b91c1c;
+      --cream: #f5f3ed;
+      --white: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text); background: var(--cream); line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Navbar */
+    header { background: var(--navy); color: var(--white); position: sticky; top: 0; z-index: 50; border-bottom: 3px solid var(--gold); }
+    .nav-wrap { max-width: 1120px; margin: 0 auto; padding: 0.85rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.3px; }
+    .brand span { color: var(--gold); }
+    .nav-links { display: flex; align-items: center; gap: 0.75rem; }
+    .nav-links a.link { padding: 0.4rem 0.65rem; font-size: 0.92rem; opacity: 0.92; }
+    .nav-links a.link:hover { opacity: 1; text-decoration: underline; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; transition: 0.15s; }
+    .btn-primary { background: var(--navy); color: var(--white); }
+    .btn-primary:hover { background: var(--navy-dark); }
+    .btn-gold { background: var(--gold); color: #111827; }
+    .btn-gold:hover { filter: brightness(0.95); }
+    .btn-outline { background: var(--white); color: var(--navy); border: 1.5px solid var(--navy); }
+    .btn-outline:hover { background: #eff6ff; }
+    .hamburger { display: none; background: none; border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 0.4rem 0.65rem; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
+    .mobile-menu { display: none; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1.25rem 1rem; background: var(--navy-dark); }
+    .mobile-menu.open { display: flex; }
+
+    /* Hero */
+    .hero { background: linear-gradient(135deg, var(--navy-dark), var(--navy)); color: var(--white); padding: 4rem 1.25rem; text-align: center; }
+    .hero-inner { max-width: 780px; margin: 0 auto; }
+    .hero-badge { display: inline-block; background: rgba(224,168,0,0.2); color: var(--gold); border: 1px solid var(--gold); padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 1rem; }
+    .hero h1 { font-size: clamp(1.8rem, 4vw, 2.7rem); margin-bottom: 0.75rem; }
+    .hero p { color: #e2e8f0; max-width: 600px; margin: 0 auto 1.75rem; }
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; }
+    .hero-actions .btn { padding: 0.8rem 1.35rem; font-size: 1rem; }
+
+    /* Sections */
+    .section { max-width: 1120px; margin: 0 auto; padding: 3rem 1.25rem; }
+    .section h2 { font-size: 1.65rem; color: var(--navy-dark); margin-bottom: 0.35rem; }
+    .section-sub { color: var(--muted); margin-bottom: 1.75rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+    .card { background: var(--white); border-radius: 12px; padding: 1.35rem; border-top: 4px solid var(--navy); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .card.gold { border-top-color: var(--gold); }
+    .card.crimson { border-top-color: var(--crimson); }
+    .card h3 { color: var(--navy); margin-bottom: 0.4rem; font-size: 1.1rem; }
+
+    /* Admin Panel */
+    .admin-box { background: var(--white); border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1.25rem; }
+    .tab-btn { background: #f1f5f9; color: var(--text); border: none; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--navy); color: var(--white); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.85rem; }
+    label { font-size: 0.82rem; font-weight: 700; color: var(--navy-dark); text-transform: uppercase; letter-spacing: 0.3px; }
+    input, select, textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--navy); border-color: var(--navy); }
+    input[readonly] { background: #f1f5f9; font-weight: 700; }
+
+    /* Tables & Alerts */
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: var(--navy-dark); font-size: 0.8rem; text-transform: uppercase; }
+    .alert { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; display: none; }
+    .alert.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .alert.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .privacy-note { background: #eff6ff; border-left: 4px solid var(--navy); padding: 0.75rem 0.9rem; font-size: 0.85rem; border-radius: 6px; margin-bottom: 1rem; }
+
+    /* Modal */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 100; padding: 1rem; overflow-y: auto; align-items: flex-start; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--white); width: 100%; max-width: 680px; border-radius: 12px; overflow: hidden; margin: 2rem auto; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .modal-head { background: var(--navy); color: var(--white); padding: 1rem 1.35rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--gold); }
+    .modal-close { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 32px; height: 32px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
+    .modal-body { padding: 1.35rem; }
+
+    /* Footer */
+    footer { background: var(--navy-dark); color: #cbd5e1; padding: 2rem 1.25rem; margin-top: 3rem; font-size: 0.9rem; }
+    .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .hamburger { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header / Navigation (Doctors & Reviews removed; Register Student beside Book Appointment) -->
+  <header>
+    <div class="nav-wrap">
+      <a href="#" class="brand">UNIVERSITY OF BOHOL <span>MEDICAL CLINIC</span></a>
+      <nav class="nav-links">
+        <a href="#services" class="link">Services</a>
+        <a href="#hours" class="link">Clinic Hours</a>
+        <a href="#admin" class="link">Admin</a>
+        <button class="btn btn-gold" onclick="openModal('apptModal')">Book Appointment</button>
+        <button class="btn btn-outline" onclick="openModal('regModal')">Register Student</button>
+      </nav>
+      <button class="hamburger" aria-label="Menu" onclick="document.getElementById('mobileMenu').classList.toggle('open')">☰</button>
+    </div>
+    <div id="mobileMenu" class="mobile-menu">
+      <a href="#services" class="link" onclick="closeMobile()">Services</a>
+      <a href="#hours" class="link" onclick="closeMobile()">Clinic Hours</a>
+      <a href="#admin" class="link" onclick="closeMobile()">Admin</a>
+      <button class="btn btn-gold" onclick="closeMobile(); openModal('apptModal')">Book Appointment</button>
+      <button class="btn btn-outline" onclick="closeMobile(); openModal('regModal')">Register Student</button>
+    </div>
+  </header>
+
+  <!-- Main Banner -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-badge">Ma. Clara St., Tagbilaran City, Bohol</div>
+      <h1>Campus Health & Student Medical Services</h1>
+      <p>Book a clinic visit online or fill out your official Student Health Record form ready for printing on long bond paper.</p>
+      <div class="hero-actions">
+        <button class="btn btn-gold" onclick="openModal('apptModal')">Book Appointment</button>
+        <button class="btn btn-outline" onclick="openModal('regModal')">Register Student</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clinic Services & Hours (Doctors & Reviews removed) -->
+  <section id="services" class="section">
+    <h2>Clinic Services</h2>
+    <p class="section-sub">Primary medical and dental care for enrolled students and campus personnel.</p>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Medical Consultation</h3>
+        <p>General check-ups, acute illness evaluation, blood pressure monitoring, and medical clearances.</p>
+      </div>
+      <div class="card gold">
+        <h3>Student Health Records</h3>
+        <p>Enrollment and annual physical examination records formatted for official clinic filing.</p>
+      </div>
+      <div class="card crimson">
+        <h3>First Aid & Emergency Care</h3>
+        <p>Immediate campus response, wound care, and hospital referral coordination.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="hours" class="section" style="padding-top: 0;">
+    <div class="card">
+      <h3>Clinic Hours & Location</h3>
+      <p><strong>Monday to Friday:</strong> 8:00 AM – 5:30 PM  |  <strong>Location:</strong> Medical Clinic, University of Bohol, Ma. Clara St., Tagbilaran City</p>
+    </div>
+  </section>
+
+  <!-- Admin Portal -->
+  <section id="admin" class="section">
+    <h2>Clinic Staff & Admin Portal</h2>
+    <p class="section-sub">Log student visits by name or RFID, manage student records, and view appointment requests.</p>
+
+    <div id="adminLoginBox" class="admin-box" style="max-width: 440px;">
+      <div id="loginAlert" class="alert"></div>
+      <form id="adminLoginForm">
+        <div class="field">
+          <label for="adminUser">Admin Username</label>
+          <input id="adminUser" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="adminPass">Admin Password</label>
+          <input id="adminPass" type="password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In as Admin</button>
+      </form>
+    </div>
+
+    <div id="adminDashboard" class="admin-box" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+        <strong>Logged in as Clinic Admin</strong>
+        <button class="btn btn-outline" onclick="adminLogout()">Log Out</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tabAttendance', this)">Log Attendance</button>
+        <button class="tab-btn" onclick="switchTab('tabStudents', this)">Students</button>
+        <button class="tab-btn" onclick="switchTab('tabAppointments', this)">Appointments</button>
+      </div>
+
+      <div id="adminAlert" class="alert"></div>
+
+      <!-- Tab 1: Log Attendance (Search a student box ABOVE RFID box) -->
+      <div id="tabAttendance" class="tab-pane active">
+        <div class="card" style="margin-bottom: 1.25rem;">
+          <h3>1. Search a Student (Works With or Without RFID Card)</h3>
+          <div class="form-grid" style="margin-top:0.6rem;">
+            <div class="field">
+              <label for="attSearchInput">Student Name, ID No., or RFID</label>
+              <input id="attSearchInput" placeholder="Type student name..." oninput="searchForAttendance(this.value)" />
+            </div>
+            <div class="field">
+              <label for="attReason">Reason / Chief Complaint (Optional)</label>
+              <input id="attReason" placeholder="e.g., Headache, BP check" />
+            </div>
+          </div>
+          <div id="attSearchResults"></div>
+        </div>
+
+        <div class="card gold" style="margin-bottom: 1.25rem;">
+          <h3>2. Tap RFID Card</h3>
+          <form id="rfidForm" style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.6rem;">
+            <input id="rfidTapInput" placeholder="Focus here and tap student RFID card..." style="flex:1; min-width:220px;" />
+            <button type="submit" class="btn btn-primary">Log RFID</button>
+          </form>
+        </div>
+
+        <h3>Recent Clinic Visits</h3>
+        <div id="visitsTableWrap"></div>
+      </div>
+
+      <!-- Tab 2: Students -->
+      <div id="tabStudents" class="tab-pane">
+        <div class="card" style="margin-bottom: 1.25rem;">
+          <h3>Add Student to Database (RFID Optional)</h3>
+          <form id="addStudentForm" class="form-grid" style="margin-top:0.6rem;">
+            <div class="field">
+              <label>Full Name *</label>
+              <input name="full_name" required placeholder="Dela Cruz, Juan M." />
+            </div>
+            <div class="field">
+              <label>Student ID No.</label>
+              <input name="student_no" placeholder="2026-00123" />
+            </div>
+            <div class="field">
+              <label>Course</label>
+              <input name="course" placeholder="BSN / BSIT / BSBA" />
+            </div>
+            <div class="field">
+              <label>RFID Number (Leave blank if none)</label>
+              <input name="rfid" placeholder="Optional" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">Save Student</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="field">
+          <label for="studentTabSearch">Search Saved Students (Name, ID No., or RFID)</label>
+          <input id="studentTabSearch" placeholder="Type name, ID number, or RFID..." oninput="searchStudentTab(this.value)" />
+        </div>
+        <div id="studentsTableWrap"></div>
+      </div>
+
+      <!-- Tab 3: Appointments -->
+      <div id="tabAppointments" class="tab-pane">
+        <h3>Online Appointment Requests</h3>
+        <div id="appointmentsTableWrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer (Doctors & Reviews removed) -->
+  <footer>
+    <div class="footer-inner">
+      <div><strong>University of Bohol — Medical Clinic</strong><br />Ma. Clara St., Tagbilaran City, Bohol</div>
+      <div>
+        <a href="#services">Services</a>  • 
+        <a href="#hours">Hours</a>  • 
+        <a href="#" onclick="openModal('apptModal'); return false;">Book Appointment</a>  • 
+        <a href="#" onclick="openModal('regModal'); return false;">Register Student</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal 1: Book Appointment (Specialty & Doctor removed) -->
+  <div id="apptModal" class="modal-bg" onclick="if(event.target===this) closeModal('apptModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <strong>Book an Appointment</strong>
+        <button class="modal-close" onclick="closeModal('apptModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="apptAlert" class="alert"></div>
+        <form id="apptForm">
+          <div class="field">
+            <label>Patient Name *</label>
+            <input name="full_name" required placeholder="Full Name" />
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Phone *</label>
+              <input name="phone" required placeholder="09XX XXX XXXX" />
+            </div>
+            <div class="field">
+              <label>Email *</label>
+              <input name="email" type="email" required placeholder="student@universityofbohol.edu.ph" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Preferred Date *</label>
+              <input name="preferred_date" type="date" required />
+            </div>
+            <div class="field">
+              <label>Preferred Time *</label>
+              <input name="preferred_time" type="time" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Reason for Visit *</label>
+            <textarea name="reason" rows="3" required placeholder="Describe your symptoms or purpose of visit"></textarea>
+          </div>
+          <p style="font-size:0.83rem; color:var(--muted); margin-bottom:1rem;">Clinic hours: Monday to Friday, 8:00 AM to 5:30 PM. Staff will confirm your slot.</p>
+          <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
+            <button type="button" class="btn btn-outline" onclick="closeModal('apptModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Request Appointment</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Register Student -> Student Health Record (Long Bond Paper PDF) -->
+  <div id="regModal" class="modal-bg" onclick="if(event.target===this) closeModal('regModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <strong>Register Student — Student Health Record</strong>
+        <button class="modal-close" onclick="closeModal('regModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="privacy-note">
+          <strong>Data Privacy Notice (RA 10173):</strong> Personal information entered below is used solely to generate your printable Student Health Record PDF (8.5 × 13 in long bond paper) and is <strong>not</strong> stored on the server. Sections from <em>Heredofamilial Diseases</em> onward remain blank for the clinic physician to fill out after printing.
+        </div>
+        <div id="regAlert" class="alert"></div>
+        <form id="healthRecordForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>Family Name *</label>
+              <input name="familyName" required />
+            </div>
+            <div class="field">
+              <label>First Name *</label>
+              <input name="firstName" required />
+            </div>
+            <div class="field">
+              <label>Middle Name *</label>
+              <input name="middleName" required />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Date of Birth *</label>
+              <input id="dobInput" name="dob" type="date" required oninput="updateAge()" />
+            </div>
+            <div class="field">
+              <label>Age (Auto-filled)</label>
+              <input id="ageDisplay" readonly placeholder="Select DOB" />
+            </div>
+            <div class="field">
+              <label>Sex *</label>
+              <select name="sex" required>
+                <option value="">Select</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Telephone / Cellphone # *</label>
+              <input name="phone" required placeholder="09XX XXX XXXX" />
+            </div>
+            <div class="field">
+              <label>Course *</label>
+              <input name="course" required placeholder="e.g., BS Nursing" />
+            </div>
+            <div class="field">
+              <label>ID No. *</label>
+              <input name="idNo" required placeholder="Student ID Number" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Place of Birth *</label>
+            <input name="placeOfBirth" required placeholder="City / Municipality, Province" />
+          </div>
+
+          <div class="field">
+            <label>Home Address *</label>
+            <input name="homeAddress" required placeholder="Street, Barangay, City/Municipality, Province" />
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Parents / Guardians *</label>
+              <input name="parentsGuardians" required />
+            </div>
+            <div class="field">
+              <label>Parents / Guardians Address *</label>
+              <input name="parentsAddress" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Person to Notify in Case of Emergency *</label>
+            <input name="emergencyPerson" required />
+          </div>
+
+          <div class="field">
+            <label>Address and Telephone Number (Emergency Contact) *</label>
+            <input name="emergencyAddressPhone" required placeholder="Complete address and contact number" />
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-top:1rem;">
+            <button type="button" class="btn btn-outline" onclick="closeModal('regModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Download Long Bond PDF (8.5 × 13 in)</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function closeMobile() { document.getElementById('mobileMenu').classList.remove('open'); }
+
+    function showAlert(id, msg, ok = true) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = 'alert ' + (ok ? 'ok' : 'err');
+    }
+
+    function updateAge() {
+      const val = document.getElementById('dobInput').value;
+      if (!val) { document.getElementById('ageDisplay').value = ''; return; }
+      const dob = new Date(val);
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+      document.getElementById('ageDisplay').value = age >= 0 ? age : '';
+    }
+
+    // Book Appointment Submit
+    document.getElementById('apptForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return showAlert('apptAlert', data.error || 'Error submitting appointment', false);
+      e.target.reset();
+      showAlert('apptAlert', 'Appointment request submitted! Clinic staff will confirm your slot.');
+    });
+
+    // Register Student -> Generate & Download Long Bond PDF
+    document.getElementById('healthRecordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/health-record-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return showAlert('regAlert', err.error || 'Please fill in all required fields.', false);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'UOB-Student-Health-Record.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showAlert('regAlert', 'PDF downloaded! Print at 100% scale on 8.5 × 13 in long bond paper.');
+    });
+
+    // Admin Session & Tabs
+    async function checkAdmin() {
+      const res = await fetch('/api/admin/me');
+      const { isAdmin } = await res.json();
+      document.getElementById('adminLoginBox').style.display = isAdmin ? 'none' : 'block';
+      document.getElementById('adminDashboard').style.display = isAdmin ? 'block' : 'none';
+      if (isAdmin) { loadVisits(); searchStudentTab(''); loadAppointments(); }
+    }
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('adminUser').value,
+          password: document.getElementById('adminPass').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showAlert('loginAlert', data.error || 'Login failed', false);
+      checkAdmin();
+    });
+
+    async function adminLogout() {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      checkAdmin();
+    }
+
+    function switchTab(paneId, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(paneId).classList.add('active');
+      btn.classList.add('active');
+      if (paneId === 'tabAppointments') loadAppointments();
+      if (paneId === 'tabStudents') searchStudentTab(document.getElementById('studentTabSearch').value);
+      if (paneId === 'tabAttendance') loadVisits();
+    }
+
+    // Attendance Search (No-RFID & RFID students)
+    async function searchForAttendance(q) {
+      const wrap = document.getElementById('attSearchResults');
+      if (!q.trim()) { wrap.innerHTML = ''; return; }
+      const res = await fetch('/api/students/search?q=' + encodeURIComponent(q));
+      const { students = [] } = await res.json();
+      if (!students.length) { wrap.innerHTML = '<p style="color:#64748b;font-size:0.9rem;">No matching student found.</p>'; return; }
+      wrap.innerHTML = '<table><thead><tr><th>Name</th><th>ID No.</th><th>Course</th><th>RFID</th><th>Action</th></tr></thead><tbody>' +
+        students.map(s => `<tr>
+          <td>${s.full_name}</td>
+          <td>${s.student_no || '—'}</td>
+          <td>${s.course || '—'}</td>
+          <td>${s.rfid || '<em>No RFID</em>'}</td>
+          <td><button class="btn btn-primary" onclick="logManual(${s.id}, '${s.full_name.replace(/'/g, "\\'")}')">Log Visit</button></td>
+        </tr>`).join('') + '</tbody></table>';
+    }
+
+    async function logManual(studentId, name) {
+      const reason = document.getElementById('attReason').value;
+      const res = await fetch('/api/visits/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: studentId, reason }),
+      });
+      if (res.ok) {
+        showAlert('adminAlert', `Logged manual visit for ${name}.`);
+        document.getElementById('attSearchInput').value = '';
+        document.getElementById('attSearchResults').innerHTML = '';
+        loadVisits();
+      }
+    }
+
+    document.getElementById('rfidForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('rfidTapInput');
+      const res = await fetch('/api/visits/rfid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rfid: input.value }),
+      });
+      const data = await res.json();
+      input.value = '';
+      if (!res.ok) return showAlert('adminAlert', data.error || 'RFID failed', false);
+      showAlert('adminAlert', data.duplicate
+        ? `Already logged ${data.student.full_name} a moment ago.`
+        : `Logged RFID visit for ${data.student.full_name}.`);
+      loadVisits();
+    });
+
+    async function loadVisits() {
+      const res = await fetch('/api/visits');
+      if (!res.ok) return;
+      const { visits = [] } = await res.json();
+      document.getElementById('visitsTableWrap').innerHTML = visits.length
+        ? '<table><thead><tr><th>Time</th><th>Student</th><th>ID No.</th><th>Method</th><th>Reason</th></tr></thead><tbody>' +
+          visits.map(v => `<tr><td>${new Date(v.logged_at).toLocaleString()}</td><td>${v.full_name}</td><td>${v.student_no || '—'}</td><td>${v.method}</td><td>${v.reason || '—'}</td></tr>`).join('') + '</tbody></table>'
+        : '<p style="color:#64748b;">No visits logged yet.</p>';
+    }
+
+    document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return showAlert('adminAlert', data.error || 'Failed to add student', false);
+      e.target.reset();
+      showAlert('adminAlert', `Saved ${data.student.full_name} to Supabase!`);
+      searchStudentTab('');
+    });
+
+    async function searchStudentTab(q) {
+      const res = await fetch('/api/students/search?q=' + encodeURIComponent(q || ''));
+      if (!res.ok) return;
+      const { students = [] } = await res.json();
+      document.getElementById('studentsTableWrap').innerHTML = students.length
+        ? '<table><thead><tr><th>Name</th><th>ID No.</th><th>Course</th><th>RFID</th></tr></thead><tbody>' +
+          students.map(s => `<tr><td>${s.full_name}</td><td>${s.student_no || '—'}</td><td>${s.course || '—'}</td><td>${s.rfid || '<em>No RFID</em>'}</td></tr>`).join('') + '</tbody></table>'
+        : '<p style="color:#64748b;">No students found.</p>';
+    }
+
+    async function loadAppointments() {
+      const res = await fetch('/api/appointments');
+      if (!res.ok) return;
+      const { appointments = [] } = await res.json();
+      document.getElementById('appointmentsTableWrap').innerHTML = appointments.length
+        ? '<table><thead><tr><th>Patient</th><th>Contact</th><th>Date</th><th>Time</th><th>Reason</th></tr></thead><tbody>' +
+          appointments.map(a => `<tr><td>${a.full_name}</td><td>${a.contact || '—'}</td><td>${String(a.preferred_date).slice(0,10)}</td><td>${a.preferred_time || '—'}</td><td>${a.reason || '—'}</td></tr>`).join('') + '</tbody></table>'
+        : '<p style="color:#64748b;">No appointment requests yet.</p>';
+    }
+
+    checkAdmin();
+  </script>
+</body>
+</html>
