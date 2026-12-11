@@ -310,7 +310,7 @@
     .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--navy); border-radius: 999px; }
 
-    /* Report 3-Column Cards */
+    /* Report & Action 3-Column Cards */
     .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 0.75rem; }
     .report-card {
       border: 1px solid var(--border);
@@ -368,9 +368,6 @@
       <span id="studentTimeoutPill" class="timeout-pill">Auto-logout in 60s</span>
       <div class="nav-actions">
         <button class="btn btn-outline btn-sm" onclick="showView('loginView')">Clinic Login</button>
-        <button class="btn btn-outline btn-sm" onclick="showView('scannerView')">RFID Scanner</button>
-        <button class="btn btn-gold btn-sm" onclick="openModal('apptModal')">Book Appointment</button>
-        <button class="btn btn-outline btn-sm" onclick="openModal('regModal')">Register Student</button>
         <button id="topAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('adminView')">Admin Dashboard</button>
         <button id="topStudentBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('studentView')">My Clinic Portal</button>
         <button id="topLogoutBtn" class="btn btn-danger btn-sm" style="display:none;" onclick="performLogout('manual')">Logout</button>
@@ -388,9 +385,6 @@
       <h3>UB Medical Clinic</h3>
       <button onclick="closeDrawer(); showView('loginView')">Clinic Portal Login (/login)</button>
       <button onclick="closeDrawer(); showView('vipLoginView')">Super Admin VIP Pass (/vip-login)</button>
-      <button onclick="closeDrawer(); showView('scannerView')">RFID Scanner & Today's Log</button>
-      <button onclick="closeDrawer(); openModal('apptModal')">Book Appointment</button>
-      <button onclick="closeDrawer(); openModal('regModal')">Register Student (Long Bond PDF)</button>
       <button id="drawerStudentBtn" style="display:none;" onclick="closeDrawer(); showView('studentView')">My Student Clinic Portal</button>
       <button id="drawerAdminBtn" style="display:none;" onclick="closeDrawer(); showView('adminView')">Admin / VIP Dashboard</button>
       <button id="drawerLogoutBtn" style="display:none; background:#7f1d1d;" onclick="closeDrawer(); performLogout('manual')">Logout (Return to UB Services)</button>
@@ -459,7 +453,7 @@
     </div>
   </main>
 
-  <!-- VIEW 3: STUDENT PORTAL DASHBOARD (60-Second Idle Auto-Logout Active) -->
+  <!-- VIEW 3: STUDENT PORTAL (RFID Scanner, Book Appointment, Register Student Only) -->
   <main id="studentView" class="shell" style="display:none;">
     <div class="main-card">
       <div class="admin-head">
@@ -468,39 +462,47 @@
           <h1 id="stuPortalHeading">Welcome, Student</h1>
           <div id="stuPortalSub" class="signed-in">Student ID: —</div>
         </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <button class="btn btn-gold" onclick="openModal('apptModal')">Book Appointment</button>
-          <button class="btn btn-primary" onclick="openModal('regModal')">Health Record PDF</button>
+        <div>
           <button class="btn btn-danger" onclick="performLogout('manual')">Logout</button>
         </div>
       </div>
 
-      <div class="report-grid" style="margin-bottom:1.25rem;">
-        <div class="kpi">
-          <div id="stuVisitCount" class="kpi-num">0</div>
-          <div class="kpi-lbl">Total Clinic Visits</div>
+      <div class="report-grid">
+        <div class="report-card">
+          <div>
+            <h3>RFID Scanner</h3>
+            <p>Tap your student RFID card or enter your RFID number to log your clinic visit.</p>
+          </div>
+          <button class="btn btn-primary" onclick="showView('scannerView')">Open RFID Scanner</button>
         </div>
-        <div class="kpi">
-          <div id="stuApptCount" class="kpi-num">0</div>
-          <div class="kpi-lbl">Consultation Requests</div>
+
+        <div class="report-card">
+          <div>
+            <h3>Book Appointment</h3>
+            <p>Schedule a clinic consultation with your preferred date, time, and reason for visit.</p>
+          </div>
+          <button class="btn btn-gold" onclick="openModal('apptModal')">Book Appointment</button>
         </div>
-        <div class="kpi">
-          <div id="stuRfidStatus" class="kpi-num" style="font-size:1.1rem; padding-top:0.3rem;">—</div>
-          <div class="kpi-lbl">Registered RFID / Course</div>
+
+        <div class="report-card">
+          <div>
+            <h3>Register Student</h3>
+            <p>Fill out your Student Health Record and download the printable 8.5 × 13 in Long Bond PDF.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('regModal')">Register Student (PDF)</button>
         </div>
       </div>
-
-      <h3 style="font-size:0.95rem; margin-bottom:0.5rem; color:var(--navy);">My Clinic Visit History</h3>
-      <div id="stuVisitsBox" class="data-box" style="margin-bottom:1.25rem;"></div>
-
-      <h3 style="font-size:0.95rem; margin-bottom:0.5rem; color:var(--navy);">My Consultation Requests</h3>
-      <div id="stuApptsBox" class="data-box"></div>
     </div>
   </main>
 
-  <!-- VIEW 4: FRONT-DESK RFID SCANNER KIOSK ("Ready to scan") -->
+  <!-- VIEW 4: RFID SCANNER (Check-In Only — Today's Log is in Admin) -->
   <main id="scannerView" class="shell" style="display:none;">
     <div class="main-card">
+      <div id="scannerBackBar" style="display:none; margin-bottom:0.9rem;">
+        <button id="backToStudentBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('studentView')">← Back to Student Portal</button>
+        <button id="backToAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('adminView')">← Back to Admin Dashboard</button>
+      </div>
+
       <div id="scanBanner" class="scan-banner">
         <div class="scan-icon">💳</div>
         <div>
@@ -535,17 +537,11 @@
         </form>
       </div>
 
-      <div class="field">
+      <div class="field" style="margin-bottom:0;">
         <label for="kioskSearchInput">Can't scan? Search by name, student ID or RFID number</label>
         <input id="kioskSearchInput" placeholder="e.g. Dela Cruz, 2501-1340, or part of an RFID number" oninput="searchKioskStudents(this.value)" autocomplete="off" />
       </div>
-      <div id="kioskSearchResults" style="margin-bottom:1.1rem;"></div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
-        <span class="sec-label">Today's Log</span>
-        <button class="btn btn-outline btn-sm" onclick="loadTodaysLog()">Refresh</button>
-      </div>
-      <div id="todaysLogBox" class="data-box"></div>
+      <div id="kioskSearchResults" style="margin-top:0.85rem;"></div>
     </div>
   </main>
 
@@ -567,7 +563,8 @@
       </div>
 
       <div class="tab-bar">
-        <button class="tab-link active" onclick="switchAdminTab('tabStudents', this)">Students</button>
+        <button class="tab-link active" onclick="switchAdminTab('tabTodaysLog', this)">Today's log</button>
+        <button class="tab-link" onclick="switchAdminTab('tabStudents', this)">Students</button>
         <button class="tab-link" onclick="switchAdminTab('tabRecords', this)">Clinic records</button>
         <button class="tab-link" onclick="switchAdminTab('tabAnalytics', this)">Analytics</button>
         <button class="tab-link" onclick="switchAdminTab('tabPdf', this)">PDF reports</button>
@@ -578,8 +575,17 @@
 
       <div id="adminAlert" class="alert"></div>
 
+      <!-- TAB 0: TODAY'S LOG (Admin Only) -->
+      <div id="tabTodaysLog" class="tab-pane active">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+          <span class="sec-label">Today's Clinic Visit Log</span>
+          <button class="btn btn-outline btn-sm" onclick="loadTodaysLog()">Refresh</button>
+        </div>
+        <div id="todaysLogBox" class="data-box"></div>
+      </div>
+
       <!-- TAB 1: STUDENTS -->
-      <div id="tabStudents" class="tab-pane active">
+      <div id="tabStudents" class="tab-pane">
         <div class="filter-grid">
           <div class="field">
             <label>Search</label>
@@ -989,7 +995,7 @@
   </div>
 
   <script>
-   const DEPT_COURSES = {
+    const DEPT_COURSES = {
       'Graduate School': [
         'Doctor of Philosophy in Educational Management',
         'Doctor of Philosophy in Business Management',
@@ -1118,7 +1124,7 @@
 
     function copyText(elementId) {
       const text = document.getElementById(elementId).textContent;
-      navigator.clipboard?.writeText(text);
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
       showAlert('adminAlert', `Copied to clipboard: ${text}`);
     }
 
@@ -1163,9 +1169,8 @@
       ['loginView', 'vipLoginView', 'studentView', 'scannerView', 'adminView'].forEach(id => {
         document.getElementById(id).style.display = id === viewId ? 'block' : 'none';
       });
-      if (viewId === 'scannerView') loadTodaysLog();
-      if (viewId === 'studentView' && currentUser && currentUser.role === 'student') loadStudentDashboard();
       if (viewId === 'adminView' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin')) {
+        loadTodaysLog();
         loadStudents();
       }
     }
@@ -1278,6 +1283,10 @@
       document.getElementById('topLogoutBtn').style.display = user ? 'inline-flex' : 'none';
       document.getElementById('drawerLogoutBtn').style.display = user ? 'block' : 'none';
 
+      document.getElementById('scannerBackBar').style.display = user ? 'block' : 'none';
+      document.getElementById('backToStudentBtn').style.display = isStudent ? 'inline-flex' : 'none';
+      document.getElementById('backToAdminBtn').style.display = isAdminOrVip ? 'inline-flex' : 'none';
+
       if (isStudent) {
         startStudentTimeoutMonitor();
         document.getElementById('stuPortalHeading').textContent = `Welcome, ${user.full_name}`;
@@ -1353,43 +1362,6 @@
       applyAuthUi(data.user);
       showView('studentView');
     });
-
-    // --- STUDENT DASHBOARD ---
-    async function loadStudentDashboard() {
-      const res = await fetch('/api/student/my-dashboard');
-      if (!res.ok) return;
-      const data = await res.json();
-      const visits = Array.isArray(data.visits) ? data.visits : [];
-      const appts = Array.isArray(data.appointments) ? data.appointments : [];
-      const stu = data.student;
-
-      document.getElementById('stuVisitCount').textContent = visits.length;
-      document.getElementById('stuApptCount').textContent = appts.length;
-      document.getElementById('stuRfidStatus').textContent = stu
-        ? `${stu.rfid || 'No RFID'} • ${stu.course || 'Student'}`
-        : 'Profile Active';
-
-      const vBox = document.getElementById('stuVisitsBox');
-      vBox.innerHTML = visits.length
-        ? `<table><thead><tr><th>Date & Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
-          visits.map(v => `<tr>
-            <td>${new Date(v.logged_at).toLocaleString()}</td>
-            <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
-            <td>${v.reason || '—'}</td>
-            <td>${v.method}</td>
-          </tr>`).join('') + `</tbody></table>`
-        : '<div class="empty-msg">No clinic visits recorded yet.</div>';
-
-      const aBox = document.getElementById('stuApptsBox');
-      aBox.innerHTML = appts.length
-        ? `<table><thead><tr><th>Date & Time</th><th>Reason</th><th>Status</th></tr></thead><tbody>` +
-          appts.map(a => `<tr>
-            <td>${String(a.preferred_date).slice(0, 10)} ${a.preferred_time || ''}</td>
-            <td>${a.reason || '—'}</td>
-            <td><span class="badge ${a.status === 'confirmed' ? 'ok' : 'warn'}">${a.status || 'pending'}</span></td>
-          </tr>`).join('') + `</tbody></table>`
-        : '<div class="empty-msg">No consultation requests yet. Click "Book Appointment" above to schedule one.</div>';
-    }
 
     // --- SUPER ADMIN VIP PORTAL: MANAGE ADMINS & UB PORTAL URL ---
     async function loadPortalConfig() {
@@ -1485,7 +1457,7 @@
       loadVipAdmins();
     }
 
-    // --- KIOSK RFID SCANNER LOGIC ---
+    // --- RFID SCANNER LOGIC ---
     let bannerTimer = null;
     function setScanBanner(state, title, sub) {
       const banner = document.getElementById('scanBanner');
@@ -1539,7 +1511,7 @@
       document.getElementById('kioskRfidInput').value = '';
 
       if (!res.ok) {
-        setScanBanner('error', 'RFID not registered', `No student found for RFID "${rfid}". Add the student in Admin first.`);
+        setScanBanner('error', 'RFID not registered', `No student found for RFID "${rfid}".`);
         return;
       }
       if (data.duplicate) {
@@ -1547,7 +1519,9 @@
       } else {
         setScanBanner('success', `Visit logged: ${data.student.full_name}`, `${data.student.student_no || 'No ID'} • ${data.student.course || ''} ${data.student.year_level || ''} (${purpose})`);
       }
-      loadTodaysLog();
+      if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin')) {
+        loadTodaysLog();
+      }
     }
 
     async function searchKioskStudents(q) {
@@ -1583,12 +1557,15 @@
         document.getElementById('kioskSearchInput').value = '';
         document.getElementById('kioskSearchResults').innerHTML = '';
         setScanBanner('success', `Visit logged: ${data.student.full_name}`, `${data.student.student_no || 'No ID'} • ${purpose} (Manual entry)`);
-        loadTodaysLog();
+        if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin')) {
+          loadTodaysLog();
+        }
       }
     }
 
     async function loadTodaysLog() {
       const box = document.getElementById('todaysLogBox');
+      if (!box) return;
       try {
         const res = await fetch('/api/visits/today');
         const data = await res.json();
@@ -1611,7 +1588,7 @@
       }
     }
 
-    // --- PUBLIC MODALS ---
+    // --- STUDENT & PUBLIC MODALS ---
     document.getElementById('apptForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
@@ -1622,7 +1599,6 @@
       if (!res.ok) return showAlert('apptAlert', data.error || 'Error submitting appointment', 'err');
       e.target.reset();
       showAlert('apptAlert', 'Consultation request submitted! Clinic staff will review it shortly.');
-      if (currentUser && currentUser.role === 'student') loadStudentDashboard();
     });
 
     document.getElementById('healthRecordForm').addEventListener('submit', async (e) => {
@@ -1653,6 +1629,7 @@
       document.querySelectorAll('.tab-link').forEach(b => b.classList.remove('active'));
       document.getElementById(paneId).classList.add('active');
       btn.classList.add('active');
+      if (paneId === 'tabTodaysLog') loadTodaysLog();
       if (paneId === 'tabStudents') loadStudents();
       if (paneId === 'tabRecords') loadClinicRecords();
       if (paneId === 'tabAnalytics') loadAnalytics();
@@ -1714,7 +1691,10 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ student_id: studentId, purpose: 'Consultation' })
       });
-      if (res.ok) showAlert('adminAlert', `Logged clinic visit for ${name}.`);
+      if (res.ok) {
+        showAlert('adminAlert', `Logged clinic visit for ${name}.`);
+        loadTodaysLog();
+      }
     }
 
     async function deleteStudent(id) {
