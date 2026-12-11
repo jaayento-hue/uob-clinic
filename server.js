@@ -3,12 +3,20 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
-const { pool, initDb, logRfidVisit } = require('./db');
+const {
+  pool,
+  initDb,
+  hashPassword,
+  verifyPassword,
+  getUbServicesPortalUrl,
+  logRfidVisit,
+} = require('./db');
 const healthRecordRoute = require('./healthRecordRoute');
 const adminReportsRoute = require('./adminReportsRoute');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const STUDENT_IDLE_TIMEOUT_MS = 60 * 1000; // 1 minute (60 seconds) strictly for Students
 
 app.set('trust proxy', 1);
 app.use(express.json());
@@ -22,24 +30,397 @@ app.use(
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 1000 * 60 * 60 * 8,
+      maxAge: 1000 * 60 * 60 * 8, // 8 hours for Admin & Super Admin
     },
   })
 );
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Server-side 60-second idle timeout enforcement specifically for 'student' role
+async function enforceStudentIdleTimeout(req, res, next) {
+  if (!req.session || !req.session.user) return next();
+  if (req.session.user.role !== 'student') return next(); // Excluded for admin & super_admin
 
-function requireAdmin(req, res, next) {
-  if (req.session && req.session.isAdmin) return next();
-  return res.status(401).json({ error: 'Admin login required.' });
+  const now = Date.now();
+  const last = req.session.lastActivity || now;
+  if (now - last > STUDENT_IDLE_TIMEOUT_MS) {
+    const ubPortalUrl = await getUbServicesPortalUrl();
+    const fallbackUrl = '/login?timedOut=1';
+    return req.session.destroy(() => {
+      res.clearCookie('connect.sid');
+      return res.status(401).json({
+        error: 'Student session expired after 1 minute of inactivity.',
+        timedOut: true,
+        redirectUrl: ubPortalUrl || fallbackUrl,
+      });
+    });
+  }
+
+  if (req.query.passive !== '1') {
+    req.session.lastActivity = now;
+  }
+  return next();
 }
 
+app.use('/api', enforceStudentIdleTimeout);
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Role-Based Access Control (RBAC) Middlewares
+function requireAuth(req, res, next) {
+  if (req.session && req.session.user) return next();
+  return res.status(401).json({ error: 'Authentication required.' });
+}
+
+function requireAdminOrSuper(req, res, next) {
+  const role = req.session && req.session.user && req.session.user.role;
+  if (role === 'admin' || role === 'super_admin') return next();
+  return res.status(403).json({ error: 'Clinic Head (Admin) or Super Admin access required.' });
+}
+
+function requireSuperAdmin(req, res, next) {
+  const role = req.session && req.session.user && req.session.user.role;
+  if (role === 'super_admin') return next();
+  return res.status(403).json({ error: 'Super Admin (VIP Pass) access required.' });
+}
+
+// Direct Entry Point Routes for Main University of Bohol Services Portal
+app.get(['/login', '/vip-login'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+// Portal Integration URLs & Configuration
+app.get('/api/portal-config', async (req, res) => {
+  try {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const ubPortalLogoutUrl = await getUbServicesPortalUrl();
+    res.json({
+      loginUrl: `${baseUrl}/login`,
+      vipLoginUrl: `${baseUrl}/vip-login`,
+      ubPortalLogoutUrl,
+      studentTimeoutSeconds: 60,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to load portal configuration.' });
+  }
+});
+
+// Current Authenticated User & Role
+app.get('/api/auth/me', async (req, res) => {
+  const ubPortalLogoutUrl = await getUbServicesPortalUrl();
+  const user = (req.session && req.session.user) || null;
+  res.json({
+    user,
+    isAuthenticated: Boolean(user),
+    isAdmin: Boolean(user && (user.role === 'admin' || user.role === 'super_admin')),
+    isSuperAdmin: Boolean(user && user.role === 'super_admin'),
+    ubPortalLogoutUrl,
+    studentTimeoutMs: STUDENT_IDLE_TIMEOUT_MS,
+  });
+});
+
+// Standard Login Endpoint (Students & Clinic Head Admins)
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { identifier, password } = req.body || {};
+    const cleanId = String(identifier || '').trim();
+    if (!cleanId || !password) {
+      return res.status(400).json({ error: 'Username / Student ID and password are required.' });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT * FROM users
+       WHERE LOWER(username) = LOWER($1)
+          OR LOWER(COALESCE(email, '')) = LOWER($1)
+          OR LOWER(COALESCE(student_no, '')) = LOWER($1)
+       LIMIT 1`,
+      [cleanId]
+    );
+
+    if (!rows.length || !verifyPassword(password, rows[0].password_hash)) {
+      return res.status(401).json({ error: 'Invalid login credentials.' });
+    }
+
+    const account = rows[0];
+    if (!account.is_active) {
+      return res.status(403).json({ error: 'This account has been deactivated. Contact the Super Admin.' });
+    }
+
+    req.session.user = {
+      id: account.id,
+      username: account.username,
+      email: account.email,
+      student_no: account.student_no,
+      full_name: account.full_name,
+      role: account.role,
+    };
+    req.session.lastActivity = Date.now();
+
+    return res.json({ ok: true, user: req.session.user });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Login failed.' });
+  }
+});
+
+// Exclusive Super Admin ("VIP Pass") Login Endpoint for UB Services Platform Super Admin
+app.post('/api/auth/vip-login', async (req, res) => {
+  try {
+    const { username, password } = req.body || {};
+    const cleanUser = String(username || '').trim();
+    if (!cleanUser || !password) {
+      return res.status(400).json({ error: 'Super Admin VIP username and password are required.' });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT * FROM users
+       WHERE (LOWER(username) = LOWER($1) OR LOWER(COALESCE(email, '')) = LOWER($1))
+         AND role = 'super_admin'
+       LIMIT 1`,
+      [cleanUser]
+    );
+
+    if (!rows.length || !verifyPassword(password, rows[0].password_hash)) {
+      return res.status(401).json({ error: 'Invalid Super Admin VIP credentials.' });
+    }
+
+    const vip = rows[0];
+    if (!vip.is_active) {
+      return res.status(403).json({ error: 'Super Admin VIP account is disabled.' });
+    }
+
+    req.session.user = {
+      id: vip.id,
+      username: vip.username,
+      email: vip.email,
+      full_name: vip.full_name,
+      role: 'super_admin',
+    };
+    req.session.lastActivity = Date.now();
+
+    return res.json({ ok: true, user: req.session.user });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'VIP login failed.' });
+  }
+});
+
+// Student Account Registration for Portal Login
+app.post('/api/auth/register-student', async (req, res) => {
+  try {
+    const { student_no, full_name, email, password, department, course, year_level } = req.body || {};
+    if (!student_no || !full_name || !email || !password) {
+      return res.status(400).json({ error: 'Student ID, Full Name, Email, and Password are required.' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+
+    const cleanNo = String(student_no).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanName = String(full_name).trim();
+
+    const userRes = await pool.query(
+      `INSERT INTO users (username, email, student_no, full_name, password_hash, role, is_active)
+       VALUES ($1, $2, $3, $4, $5, 'student', TRUE)
+       RETURNING id, username, email, student_no, full_name, role`,
+      [cleanNo, cleanEmail, cleanNo, cleanName, hashPassword(password)]
+    );
+
+    await pool.query(
+      `INSERT INTO students (student_no, full_name, department, course, year_level)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (student_no) DO NOTHING`,
+      [
+        cleanNo,
+        cleanName,
+        (department || '').trim() || null,
+        (course || '').trim() || null,
+        (year_level || '').trim() || null,
+      ]
+    );
+
+    req.session.user = userRes.rows[0];
+    req.session.lastActivity = Date.now();
+
+    return res.status(201).json({ ok: true, user: req.session.user });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'A student account with that Student ID or Email already exists.' });
+    }
+    console.error(err);
+    return res.status(500).json({ error: 'Failed to create student account.' });
+  }
+});
+
+// Logout Endpoint -> Redirects Users Back to Main University of Bohol Services Front Page URL
+app.post('/api/auth/logout', async (req, res) => {
+  const ubPortalUrl = await getUbServicesPortalUrl();
+  const reason = (req.body && req.body.reason) || 'manual';
+  const fallbackUrl = reason === 'timeout' ? '/login?timedOut=1' : '/login?loggedOut=1';
+  req.session.destroy(() => {
+    res.clearCookie('connect.sid');
+    res.json({
+      ok: true,
+      redirectUrl: ubPortalUrl || fallbackUrl,
+      hasExternalPortal: Boolean(ubPortalUrl),
+    });
+  });
+});
+
+// Student Portal Self-Service Data
+app.get('/api/student/my-dashboard', requireAuth, async (req, res) => {
+  try {
+    const u = req.session.user;
+    const stuRes = await pool.query(
+      `SELECT * FROM students WHERE student_no = $1 OR LOWER(full_name) = LOWER($2) LIMIT 1`,
+      [u.student_no || u.username, u.full_name]
+    );
+    const student = stuRes.rows[0] || null;
+
+    let visits = [];
+    if (student) {
+      const visRes = await pool.query(
+        'SELECT * FROM visits WHERE student_id = $1 ORDER BY logged_at DESC LIMIT 50',
+        [student.id]
+      );
+      visits = visRes.rows;
+    }
+
+    const apptRes = await pool.query(
+      `SELECT * FROM appointments
+       WHERE LOWER(full_name) = LOWER($1) OR COALESCE(contact, '') ILIKE $2
+       ORDER BY created_at DESC LIMIT 20`,
+      [u.full_name, `%${u.email || u.student_no || '___'}%`]
+    );
+
+    res.json({ student, visits, appointments: apptRes.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to load student dashboard.' });
+  }
+});
+
+// Super Admin ("VIP Pass") Exclusive Endpoints: Manage Clinic Head Admins & UB Portal URL
+app.get('/api/super-admin/admins', requireSuperAdmin, async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, username, email, full_name, role, is_active, created_at
+       FROM users
+       WHERE role IN ('admin', 'super_admin')
+       ORDER BY CASE WHEN role = 'super_admin' THEN 0 ELSE 1 END, created_at DESC`
+    );
+    res.json({ admins: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to load admin accounts.' });
+  }
+});
+
+app.post('/api/super-admin/admins', requireSuperAdmin, async (req, res) => {
+  try {
+    const { username, full_name, email, password, role } = req.body || {};
+    if (!username || !full_name || !password) {
+      return res.status(400).json({ error: 'Username, Full Name, and Password are required.' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+    const assignedRole = role === 'super_admin' ? 'super_admin' : 'admin';
+    const { rows } = await pool.query(
+      `INSERT INTO users (username, email, full_name, password_hash, role, is_active)
+       VALUES ($1, $2, $3, $4, $5, TRUE)
+       RETURNING id, username, email, full_name, role, is_active, created_at`,
+      [
+        String(username).trim(),
+        email && String(email).trim() ? String(email).trim().toLowerCase() : null,
+        String(full_name).trim(),
+        hashPassword(password),
+        assignedRole,
+      ]
+    );
+    res.status(201).json({ admin: rows[0] });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'That username or email is already in use.' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Failed to create admin account.' });
+  }
+});
+
+app.patch('/api/super-admin/admins/:id', requireSuperAdmin, async (req, res) => {
+  try {
+    const { full_name, email, password, is_active } = req.body || {};
+    const targetId = Number(req.params.id);
+
+    if (typeof is_active === 'boolean') {
+      await pool.query('UPDATE users SET is_active = $1 WHERE id = $2', [is_active, targetId]);
+    }
+    if (full_name && String(full_name).trim()) {
+      await pool.query('UPDATE users SET full_name = $1 WHERE id = $2', [String(full_name).trim(), targetId]);
+    }
+    if (email !== undefined) {
+      const cleanEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : null;
+      await pool.query('UPDATE users SET email = $1 WHERE id = $2', [cleanEmail, targetId]);
+    }
+    if (password && String(password).trim()) {
+      if (String(password).trim().length < 6) {
+        return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+      }
+      await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [
+        hashPassword(String(password).trim()),
+        targetId,
+      ]);
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to update admin account.' });
+  }
+});
+
+app.delete('/api/super-admin/admins/:id', requireSuperAdmin, async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    if (req.session.user && req.session.user.id === targetId) {
+      return res.status(400).json({ error: 'You cannot delete your own active Super Admin account.' });
+    }
+    await pool.query(`DELETE FROM users WHERE id = $1 AND role = 'admin'`, [targetId]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to delete admin account.' });
+  }
+});
+
+app.post('/api/super-admin/portal-url', requireSuperAdmin, async (req, res) => {
+  try {
+    const { ub_services_portal_url } = req.body || {};
+    const cleanUrl = String(ub_services_portal_url || '').trim();
+    if (!cleanUrl) {
+      await pool.query(`DELETE FROM system_settings WHERE key = 'ub_services_portal_url'`);
+      return res.json({ ok: true, ubPortalLogoutUrl: process.env.UB_SERVICES_PORTAL_URL || '' });
+    }
+    await pool.query(
+      `INSERT INTO system_settings (key, value, updated_at)
+       VALUES ('ub_services_portal_url', $1, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [cleanUrl]
+    );
+    const effectiveUrl = await getUbServicesPortalUrl();
+    res.json({ ok: true, ubPortalLogoutUrl: effectiveUrl });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to save UB Services portal URL.' });
+  }
+});
 
 // Register Student -> Long Bond Paper (8.5 x 13 in) PDF
 app.use(healthRecordRoute);
 
-// Public: Book Appointment / Consultation Request
+// Public / Student: Book Appointment / Consultation Request
 app.post('/api/appointments', async (req, res) => {
   try {
     const { full_name, phone, email, preferred_date, preferred_time, reason } = req.body;
@@ -59,7 +440,7 @@ app.post('/api/appointments', async (req, res) => {
   }
 });
 
-// Public: Student Account Link Request
+// Public / Student: Link Student ID Request
 app.post('/api/student-accounts', async (req, res) => {
   try {
     const { email, student_no, full_name } = req.body;
@@ -78,7 +459,7 @@ app.post('/api/student-accounts', async (req, res) => {
   }
 });
 
-// Front-Desk RFID Kiosk & Student Search (works with or without RFID)
+// Front-Desk RFID Kiosk & Student Search
 app.get('/api/students/search', async (req, res) => {
   try {
     const { q = '', department = '', course = '', year_level = '' } = req.query;
@@ -150,7 +531,6 @@ app.post('/api/visits/rfid', async (req, res) => {
   }
 });
 
-// Kiosk: Today's Log
 app.get('/api/visits/today', async (_req, res) => {
   try {
     const { rows } = await pool.query(
@@ -169,34 +549,11 @@ app.get('/api/visits/today', async (_req, res) => {
   }
 });
 
-// Admin Auth
-app.get('/api/admin/me', (req, res) => {
-  res.json({
-    isAdmin: Boolean(req.session && req.session.isAdmin),
-    adminName: process.env.ADMIN_DISPLAY_NAME || 'Jennifer Ayento (Admin)',
-  });
-});
+// Admin & Super Admin PDF Reports
+app.use(requireAdminOrSuper, adminReportsRoute);
 
-app.post('/api/admin/login', (req, res) => {
-  const { username, password } = req.body || {};
-  const validUser = process.env.ADMIN_USERNAME || 'admin';
-  const validPass = process.env.ADMIN_PASSWORD || 'admin123';
-  if (username === validUser && password === validPass) {
-    req.session.isAdmin = true;
-    return res.json({ ok: true });
-  }
-  return res.status(401).json({ error: 'Invalid admin credentials.' });
-});
-
-app.post('/api/admin/logout', (req, res) => {
-  req.session.destroy(() => res.json({ ok: true }));
-});
-
-// Admin PDF Reports
-app.use(requireAdmin, adminReportsRoute);
-
-// Admin: Add & Delete Students
-app.post('/api/students', requireAdmin, async (req, res) => {
+// Admin & Super Admin: Add & Delete Students
+app.post('/api/students', requireAdminOrSuper, async (req, res) => {
   try {
     const { student_no, full_name, department, course, year_level, rfid } = req.body;
     if (!full_name || !String(full_name).trim()) {
@@ -226,7 +583,7 @@ app.post('/api/students', requireAdmin, async (req, res) => {
   }
 });
 
-app.delete('/api/students/:id', requireAdmin, async (req, res) => {
+app.delete('/api/students/:id', requireAdminOrSuper, async (req, res) => {
   try {
     await pool.query('DELETE FROM students WHERE id = $1', [req.params.id]);
     res.json({ ok: true });
@@ -236,8 +593,8 @@ app.delete('/api/students/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: Full Clinic Records (Tab 2)
-app.get('/api/visits', requireAdmin, async (req, res) => {
+// Admin & Super Admin: Clinic Records
+app.get('/api/visits', requireAdminOrSuper, async (req, res) => {
   try {
     const {
       period = 'all',
@@ -310,8 +667,8 @@ app.get('/api/visits', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: Analytics (Tab 3)
-app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
+// Admin & Super Admin: Analytics
+app.get('/api/admin/analytics', requireAdminOrSuper, async (req, res) => {
   try {
     const day = req.query.day || new Date().toISOString().slice(0, 10);
     const month = req.query.month || day.slice(0, 7);
@@ -374,8 +731,8 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: Consultation Requests (Tab 5)
-app.get('/api/appointments', requireAdmin, async (req, res) => {
+// Admin & Super Admin: Consultation Requests
+app.get('/api/appointments', requireAdminOrSuper, async (req, res) => {
   try {
     const status = req.query.status || 'pending';
     const params = [];
@@ -395,7 +752,7 @@ app.get('/api/appointments', requireAdmin, async (req, res) => {
   }
 });
 
-app.patch('/api/appointments/:id', requireAdmin, async (req, res) => {
+app.patch('/api/appointments/:id', requireAdminOrSuper, async (req, res) => {
   try {
     const { status } = req.body;
     await pool.query('UPDATE appointments SET status = $1 WHERE id = $2', [
@@ -409,8 +766,8 @@ app.patch('/api/appointments/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: Student Accounts (Tab 6)
-app.get('/api/admin/student-accounts', requireAdmin, async (_req, res) => {
+// Admin & Super Admin: Student Account Links
+app.get('/api/admin/student-accounts', requireAdminOrSuper, async (_req, res) => {
   try {
     const { rows } = await pool.query(
       'SELECT * FROM student_accounts ORDER BY created_at DESC LIMIT 100'
@@ -422,7 +779,7 @@ app.get('/api/admin/student-accounts', requireAdmin, async (_req, res) => {
   }
 });
 
-app.patch('/api/admin/student-accounts/:id', requireAdmin, async (req, res) => {
+app.patch('/api/admin/student-accounts/:id', requireAdminOrSuper, async (req, res) => {
   try {
     const { status } = req.body;
     await pool.query('UPDATE student_accounts SET status = $1 WHERE id = $2', [

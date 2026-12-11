@@ -1,4 +1,5 @@
 // db.js
+const crypto = require('crypto');
 const { Pool } = require('pg');
 
 const isLocal =
@@ -11,8 +12,41 @@ const pool = new Pool({
   ssl: isLocal ? false : { rejectUnauthorized: false },
 });
 
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, key] = storedHash.split(':');
+  const keyBuf = Buffer.from(key, 'hex');
+  const derivedBuf = crypto.scryptSync(String(password), salt, 64);
+  if (keyBuf.length !== derivedBuf.length) return false;
+  return crypto.timingSafeEqual(keyBuf, derivedBuf);
+}
+
 async function initDb() {
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      username TEXT UNIQUE NOT NULL,
+      email TEXT UNIQUE,
+      student_no TEXT UNIQUE,
+      full_name TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('student', 'admin', 'super_admin')),
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS system_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS students (
       id SERIAL PRIMARY KEY,
       student_no TEXT UNIQUE,
@@ -60,6 +94,61 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
+
+  // Seed Clinic Head (Admin) account from environment variables if not present
+  const adminUser = (process.env.ADMIN_USERNAME || 'admin').trim();
+  const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
+  const adminName = process.env.ADMIN_DISPLAY_NAME || 'Jennifer Ayento (Clinic Head)';
+
+  const existingAdmin = await pool.query(
+    'SELECT id FROM users WHERE username = $1 LIMIT 1',
+    [adminUser]
+  );
+  if (existingAdmin.rows.length === 0) {
+    await pool.query(
+      `INSERT INTO users (username, full_name, password_hash, role, is_active)
+       VALUES ($1, $2, $3, 'admin', TRUE)`,
+      [adminUser, adminName, hashPassword(adminPass)]
+    );
+  }
+
+  // Seed UB Services Super Admin ("VIP Pass") account from environment variables if not present
+  const vipUser = (process.env.SUPER_ADMIN_USERNAME || 'ub_superadmin').trim();
+  const vipPass = process.env.SUPER_ADMIN_PASSWORD || 'UBServicesVIP@2026';
+  const vipName = process.env.SUPER_ADMIN_DISPLAY_NAME || 'UB Services Super Admin (VIP)';
+
+  const existingVip = await pool.query(
+    'SELECT id FROM users WHERE username = $1 LIMIT 1',
+    [vipUser]
+  );
+  if (existingVip.rows.length === 0) {
+    await pool.query(
+      `INSERT INTO users (username, full_name, password_hash, role, is_active)
+       VALUES ($1, $2, $3, 'super_admin', TRUE)`,
+      [vipUser, vipName, hashPassword(vipPass)]
+    );
+  }
+
+  // Seed UB Services Main Front Page Redirect URL if provided in environment
+  const envPortalUrl = (process.env.UB_SERVICES_PORTAL_URL || '').trim();
+  if (envPortalUrl) {
+    await pool.query(
+      `INSERT INTO system_settings (key, value)
+       VALUES ('ub_services_portal_url', $1)
+       ON CONFLICT (key) DO NOTHING`,
+      [envPortalUrl]
+    );
+  }
+}
+
+async function getUbServicesPortalUrl() {
+  const { rows } = await pool.query(
+    `SELECT value FROM system_settings WHERE key = 'ub_services_portal_url' LIMIT 1`
+  );
+  if (rows.length && rows[0].value.trim()) {
+    return rows[0].value.trim();
+  }
+  return (process.env.UB_SERVICES_PORTAL_URL || '').trim();
 }
 
 async function logRfidVisit(rawRfid, purpose = 'Consultation', reason = null) {
@@ -95,5 +184,8 @@ async function logRfidVisit(rawRfid, purpose = 'Consultation', reason = null) {
 module.exports = {
   pool,
   initDb,
+  hashPassword,
+  verifyPassword,
+  getUbServicesPortalUrl,
   logRfidVisit,
 };
