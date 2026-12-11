@@ -299,6 +299,38 @@
     .badge.warn { background: #fef3c7; color: #92400e; }
     .badge.vip { background: #fef08a; color: #854d0e; }
 
+    /* Rolling 50-Slot Today's Log Highlighting */
+    tr.latest-slot-row {
+      background: #fefce8;
+    }
+    tr.latest-slot-row td:first-child {
+      border-left: 4px solid var(--gold);
+    }
+    .slot-num {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 800;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+    .latest-tag {
+      background: var(--gold);
+      color: #111827;
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 0.12rem 0.42rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .slot-meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
     /* Analytics Cards & Bars */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
     .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; background: #f8fafc; }
@@ -576,10 +608,15 @@
 
       <div id="adminAlert" class="alert"></div>
 
-      <!-- TAB 0: TODAY'S LOG (Admin Only) -->
+      <!-- TAB 0: TODAY'S LOG (Admin Only — 50-Slot Rolling Ring Buffer #1..#50) -->
       <div id="tabTodaysLog" class="tab-pane active">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
-          <span class="sec-label">Today's Clinic Visit Log</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; flex-wrap:wrap; gap:0.5rem;">
+          <div class="slot-meta-bar">
+            <span class="sec-label">Today's Clinic Visit Log</span>
+            <span id="todaysSlotCountBadge" class="badge">0 / 50 slots</span>
+            <span id="todaysLatestSlotBadge" class="badge vip" style="display:none;">Current Slot: #1</span>
+            <span id="todaysArchivedBadge" class="badge ok" style="display:none;">0 archived to Clinic records</span>
+          </div>
           <button class="btn btn-outline btn-sm" onclick="loadTodaysLog()">Refresh</button>
         </div>
         <div id="todaysLogBox" class="data-box"></div>
@@ -660,6 +697,7 @@
             </select>
           </div>
         </div>
+        <div id="recordsArchiveNotice" class="privacy-note" style="display:none;"></div>
         <div id="recordsBox" class="data-box"></div>
       </div>
 
@@ -1115,6 +1153,9 @@
       ]
     };
 
+    const MAX_TODAYS_LOG_SLOTS = 50;
+    const ARCHIVE_STORAGE_KEY = 'ub_clinic_archived_visits_v1';
+
     let currentUser = null;
     let studentIdleSecondsLeft = 60;
     let studentIdleInterval = null;
@@ -1470,6 +1511,97 @@
       loadVipAdmins();
     }
 
+    // --- ROLLING 50-SLOT RING BUFFER (#1 TO #50) & AUTO-ARCHIVE HELPERS ---
+    function getArchivedVisitsStore() {
+      try {
+        const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function archiveReplacedVisits(displacedEntries) {
+      if (!displacedEntries || !displacedEntries.length) return;
+      const store = getArchivedVisitsStore();
+      const seenKeys = new Set(
+        store.map(item => item.id != null ? `id:${item.id}` : `ts:${item.student_no}|${item.logged_at}`)
+      );
+      let changed = false;
+      displacedEntries.forEach(entry => {
+        const key = entry.visit.id != null
+          ? `id:${entry.visit.id}`
+          : `ts:${entry.visit.student_no}|${entry.visit.logged_at}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          store.push({
+            ...entry.visit,
+            archived_from_slot: entry.slot,
+            archived_at: new Date().toISOString(),
+          });
+          changed = true;
+        }
+      });
+      if (changed) {
+        try {
+          localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(store));
+        } catch (_e) {
+          // Ignore storage quota issues
+        }
+      }
+    }
+
+    function buildRollingTodaysLog(rawVisits) {
+      // Chronological ascending order guarantees 1st entry -> #1, 50th -> #50, 51st -> wraps to #1
+      const chronological = [...rawVisits].sort((a, b) => {
+        const ta = new Date(a.logged_at).getTime() || 0;
+        const tb = new Date(b.logged_at).getTime() || 0;
+        if (ta !== tb) return ta - tb;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      });
+
+      const totalCount = chronological.length;
+      if (totalCount === 0) {
+        return { slots: [], totalCount: 0, latestSlot: null, archivedCount: 0, cycleNumber: 1 };
+      }
+
+      // Automatically archive every replaced entry once the 50-slot capacity wraps around
+      if (totalCount > MAX_TODAYS_LOG_SLOTS) {
+        const overflowCount = totalCount - MAX_TODAYS_LOG_SLOTS;
+        const displaced = [];
+        for (let idx = 0; idx < overflowCount; idx++) {
+          const slotNum = (idx % MAX_TODAYS_LOG_SLOTS) + 1;
+          displaced.push({ slot: slotNum, visit: chronological[idx] });
+        }
+        archiveReplacedVisits(displaced);
+      }
+
+      const activeSlotCount = Math.min(totalCount, MAX_TODAYS_LOG_SLOTS);
+      const latestSlot = ((totalCount - 1) % MAX_TODAYS_LOG_SLOTS) + 1;
+      const cycleNumber = Math.floor((totalCount - 1) / MAX_TODAYS_LOG_SLOTS) + 1;
+      const slots = [];
+
+      for (let slot = 1; slot <= activeSlotCount; slot++) {
+        const cycleIndex = Math.floor((totalCount - slot) / MAX_TODAYS_LOG_SLOTS);
+        const entryIndex = cycleIndex * MAX_TODAYS_LOG_SLOTS + (slot - 1);
+        slots.push({
+          slot,
+          visit: chronological[entryIndex],
+          isLatest: slot === latestSlot,
+          cycle: cycleIndex + 1,
+        });
+      }
+
+      return {
+        slots,
+        totalCount,
+        latestSlot,
+        archivedCount: Math.max(0, totalCount - MAX_TODAYS_LOG_SLOTS),
+        cycleNumber,
+      };
+    }
+
     // --- RFID SCANNER LOGIC ---
     let bannerTimer = null;
     function setScanBanner(state, title, sub) {
@@ -1578,24 +1710,62 @@
 
     async function loadTodaysLog() {
       const box = document.getElementById('todaysLogBox');
+      const countBadge = document.getElementById('todaysSlotCountBadge');
+      const latestBadge = document.getElementById('todaysLatestSlotBadge');
+      const archivedBadge = document.getElementById('todaysArchivedBadge');
       if (!box) return;
+
       try {
         const res = await fetch('/api/visits/today');
         const data = await res.json();
         const rows = Array.isArray(data.visits) ? data.visits : [];
-        if (!rows.length) {
+        const rolling = buildRollingTodaysLog(rows);
+
+        if (countBadge) {
+          countBadge.textContent = rolling.cycleNumber > 1
+            ? `${rolling.slots.length} / 50 slots (Cycle #${rolling.cycleNumber})`
+            : `${rolling.slots.length} / 50 slots`;
+        }
+        if (latestBadge) {
+          if (rolling.latestSlot != null) {
+            latestBadge.style.display = 'inline-block';
+            latestBadge.textContent = `Current Slot: #${rolling.latestSlot}`;
+          } else {
+            latestBadge.style.display = 'none';
+          }
+        }
+        if (archivedBadge) {
+          if (rolling.archivedCount > 0) {
+            archivedBadge.style.display = 'inline-block';
+            archivedBadge.textContent = `${rolling.archivedCount} overwritten → archived to Clinic records`;
+          } else {
+            archivedBadge.style.display = 'none';
+          }
+        }
+
+        if (!rolling.slots.length) {
           box.innerHTML = '<div class="empty-msg">No visits logged today yet.</div>';
           return;
         }
-        box.innerHTML = `<table><thead><tr><th>Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th></tr></thead><tbody>` +
-          rows.map(v => `<tr>
-            <td>${new Date(v.logged_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-            <td>${v.student_no || '—'}</td>
-            <td><strong>${v.full_name}</strong></td>
-            <td>${v.course || '—'} ${v.year_level || ''}</td>
-            <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
-            <td>${v.reason || '—'}</td>
-          </tr>`).join('') + `</tbody></table>`;
+
+        box.innerHTML = `<table><thead><tr><th style="width:95px;">#</th><th>Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th></tr></thead><tbody>` +
+          rolling.slots.map(item => {
+            const v = item.visit;
+            return `<tr class="${item.isLatest ? 'latest-slot-row' : ''}">
+              <td>
+                <span class="slot-num">
+                  #${item.slot}
+                  ${item.isLatest ? '<span class="latest-tag">Latest</span>' : ''}
+                </span>
+              </td>
+              <td>${new Date(v.logged_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+              <td>${v.student_no || '—'}</td>
+              <td><strong>${v.full_name}</strong></td>
+              <td>${v.course || '—'} ${v.year_level || ''}</td>
+              <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
+              <td>${v.reason || '—'}</td>
+            </tr>`;
+          }).join('') + `</tbody></table>`;
       } catch (_err) {
         box.innerHTML = '<div class="empty-msg">Unable to connect to server.</div>';
       }
@@ -1715,8 +1885,9 @@
         body: JSON.stringify({ student_id: studentId, purpose: 'Consultation' })
       });
       if (res.ok) {
-        showAlert('adminAlert', `Logged clinic visit for ${name}.`);
-        loadTodaysLog();
+        await loadTodaysLog();
+        const latestSlotText = document.getElementById('todaysLatestSlotBadge')?.textContent || '';
+        showAlert('adminAlert', `Logged clinic visit for ${name} (${latestSlotText}).`);
       }
     }
 
@@ -1735,34 +1906,97 @@
     }
 
     async function loadClinicRecords() {
+      const fromVal = document.getElementById('recFrom').value;
+      const toVal = document.getElementById('recTo').value;
+      const qVal = document.getElementById('recSearch').value.trim().toLowerCase();
+      const purposeVal = document.getElementById('recPurpose').value;
+      const deptVal = document.getElementById('recDept').value;
+      const courseVal = document.getElementById('recCourse').value;
+      const yearVal = document.getElementById('recYear').value;
+
       const params = new URLSearchParams({
         period: recPeriod,
-        from: document.getElementById('recFrom').value,
-        to: document.getElementById('recTo').value,
+        from: fromVal,
+        to: toVal,
         q: document.getElementById('recSearch').value,
-        purpose: document.getElementById('recPurpose').value,
-        department: document.getElementById('recDept').value,
-        course: document.getElementById('recCourse').value,
-        year_level: document.getElementById('recYear').value,
+        purpose: purposeVal,
+        department: deptVal,
+        course: courseVal,
+        year_level: yearVal,
       });
       const res = await fetch('/api/visits?' + params.toString());
       const data = await res.json();
-      const rows = Array.isArray(data.visits) ? data.visits : [];
+      const serverRows = Array.isArray(data.visits) ? data.visits : [];
+
+      // Merge any auto-archived entries from Today's 50-slot wrap-around that are not already in serverRows
+      const archivedStore = getArchivedVisitsStore();
+      const existingKeys = new Set(
+        serverRows.map(v => v.id != null ? `id:${v.id}` : `ts:${v.student_no}|${v.logged_at}`)
+      );
+
+      const now = new Date();
+      const todayStr = now.toISOString().slice(0, 10);
+      const monthStr = todayStr.slice(0, 7);
+      const yearStr = String(now.getFullYear());
+
+      const mergedArchived = archivedStore.filter(v => {
+        const key = v.id != null ? `id:${v.id}` : `ts:${v.student_no}|${v.logged_at}`;
+        if (existingKeys.has(key)) return false;
+
+        const dStr = String(v.logged_at || '').slice(0, 10);
+        if (recPeriod === 'today' && dStr !== todayStr) return false;
+        if (recPeriod === 'month' && !dStr.startsWith(monthStr)) return false;
+        if (recPeriod === 'year' && !dStr.startsWith(yearStr)) return false;
+        if (fromVal && dStr < fromVal) return false;
+        if (toVal && dStr > toVal) return false;
+        if (purposeVal && (v.purpose || '') !== purposeVal) return false;
+        if (deptVal && (v.department || '') !== deptVal) return false;
+        if (courseVal && (v.course || '') !== courseVal) return false;
+        if (yearVal && (v.year_level || '') !== yearVal) return false;
+        if (qVal) {
+          const hay = `${v.full_name || ''} ${v.student_no || ''} ${v.reason || ''}`.toLowerCase();
+          if (!hay.includes(qVal)) return false;
+        }
+        return true;
+      });
+
+      const archivedKeySet = new Set(
+        archivedStore.map(v => v.id != null ? `id:${v.id}` : `ts:${v.student_no}|${v.logged_at}`)
+      );
+
+      const rows = [...serverRows, ...mergedArchived].sort((a, b) => {
+        return (new Date(b.logged_at).getTime() || 0) - (new Date(a.logged_at).getTime() || 0);
+      });
+
+      const noticeEl = document.getElementById('recordsArchiveNotice');
+      if (noticeEl) {
+        if (archivedStore.length > 0) {
+          noticeEl.style.display = 'block';
+          noticeEl.innerHTML = `<strong>Auto-Archive Active:</strong> ${archivedStore.length} visit record(s) overwritten when <em>Today's log</em> wrapped past 50 entries are preserved here in Clinic records.`;
+        } else {
+          noticeEl.style.display = 'none';
+        }
+      }
+
       const box = document.getElementById('recordsBox');
       if (!rows.length) {
         box.innerHTML = '<div class="empty-msg">No clinic visit records found for the selected filters.</div>';
         return;
       }
       box.innerHTML = `<table><thead><tr><th>Date & Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
-        rows.map(v => `<tr>
-          <td>${new Date(v.logged_at).toLocaleString()}</td>
-          <td>${v.student_no || '—'}</td>
-          <td><strong>${v.full_name}</strong></td>
-          <td>${v.course || '—'} ${v.year_level || ''}</td>
-          <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
-          <td>${v.reason || '—'}</td>
-          <td>${v.method}</td>
-        </tr>`).join('') + `</tbody></table>`;
+        rows.map(v => {
+          const k = v.id != null ? `id:${v.id}` : `ts:${v.student_no}|${v.logged_at}`;
+          const wasArchived = archivedKeySet.has(k);
+          return `<tr>
+            <td>${new Date(v.logged_at).toLocaleString()}</td>
+            <td>${v.student_no || '—'}</td>
+            <td><strong>${v.full_name}</strong> ${wasArchived ? '<span class="badge ok" style="margin-left:0.3rem;">Archived</span>' : ''}</td>
+            <td>${v.course || '—'} ${v.year_level || ''}</td>
+            <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
+            <td>${v.reason || '—'}</td>
+            <td>${v.method || 'RFID'}</td>
+          </tr>`;
+        }).join('') + `</tbody></table>`;
     }
 
     async function loadAnalytics() {
