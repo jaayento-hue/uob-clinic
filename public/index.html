@@ -498,9 +498,10 @@
   <!-- VIEW 4: RFID SCANNER (Check-In Only — Today's Log is in Admin) -->
   <main id="scannerView" class="shell" style="display:none;">
     <div class="main-card">
-      <div id="scannerBackBar" style="display:none; margin-bottom:0.9rem;">
+      <div id="scannerBackBar" style="margin-bottom:0.9rem;">
         <button id="backToStudentBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('studentView')">← Back to Student Portal</button>
         <button id="backToAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('adminView')">← Back to Admin Dashboard</button>
+        <button id="backToLoginBtn" class="btn btn-outline btn-sm" onclick="showView('loginView')">← Back to Login</button>
       </div>
 
       <div id="scanBanner" class="scan-banner">
@@ -830,14 +831,23 @@
     </div>
   </div>
 
-  <!-- MODAL: CREATE STUDENT LOGIN ACCOUNT -->
+  <!-- MODAL: STUDENT PORTAL LOGIN & STUDENT ACTIONS -->
   <div id="studentSignupModal" class="modal-bg" onclick="if(event.target===this) closeModal('studentSignupModal')">
-    <div class="modal" style="max-width:520px;">
+    <div class="modal" style="max-width:560px;">
       <div class="modal-head">
-        <strong>Create Student Portal Login</strong>
+        <strong>Student Portal — Login & Services</strong>
         <button class="modal-close" onclick="closeModal('studentSignupModal')">✕</button>
       </div>
       <div class="modal-body">
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:0.85rem; margin-bottom:1rem;">
+          <div class="sec-label" style="margin-bottom:0.5rem;">Student Portal Quick Actions</div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('studentSignupModal'); showView('scannerView');">RFID Scanner</button>
+            <button type="button" class="btn btn-gold btn-sm" onclick="closeModal('studentSignupModal'); openModal('apptModal');">Book Appointment</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('studentSignupModal'); openModal('regModal');">Register Student (PDF)</button>
+          </div>
+        </div>
+
         <div id="stuSignupAlert" class="alert"></div>
         <form id="studentSignupForm">
           <div class="filter-grid">
@@ -852,16 +862,19 @@
             <div class="field"><label>Department</label><select id="signupDept" name="department" onchange="populateCourses('signupDept','signupCourse')"></select></div>
             <div class="field"><label>Course</label><select id="signupCourse" name="course" disabled><option value="">Select department</option></select></div>
           </div>
-          <div class="field">
-            <label>Year Level</label>
-            <select name="year_level">
-              <option value="">Select year level</option>
-              <option>1st Year</option>
-              <option>2nd Year</option>
-              <option>3rd Year</option>
-              <option>4th Year</option>
-              <option>5th Year</option>
-            </select>
+          <div class="filter-grid">
+            <div class="field">
+              <label>Year Level</label>
+              <select name="year_level">
+                <option value="">Select year level</option>
+                <option>1st Year</option>
+                <option>2nd Year</option>
+                <option>3rd Year</option>
+                <option>4th Year</option>
+                <option>5th Year</option>
+              </select>
+            </div>
+            <div class="field"><label>RFID Number (Optional)</label><input name="rfid" placeholder="Tap RFID or leave blank" /></div>
           </div>
           <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
             <button type="button" class="btn btn-outline" onclick="closeModal('studentSignupModal')">Cancel</button>
@@ -1283,9 +1296,9 @@
       document.getElementById('topLogoutBtn').style.display = user ? 'inline-flex' : 'none';
       document.getElementById('drawerLogoutBtn').style.display = user ? 'block' : 'none';
 
-      document.getElementById('scannerBackBar').style.display = user ? 'block' : 'none';
       document.getElementById('backToStudentBtn').style.display = isStudent ? 'inline-flex' : 'none';
       document.getElementById('backToAdminBtn').style.display = isAdminOrVip ? 'inline-flex' : 'none';
+      document.getElementById('backToLoginBtn').style.display = !user ? 'inline-flex' : 'none';
 
       if (isStudent) {
         startStudentTimeoutMonitor();
