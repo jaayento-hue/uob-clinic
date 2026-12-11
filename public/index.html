@@ -370,7 +370,7 @@
         <button class="btn btn-outline btn-sm" onclick="showView('loginView')">Clinic Login</button>
         <button id="topAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('adminView')">Admin Dashboard</button>
         <button id="topStudentBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('studentView')">My Clinic Portal</button>
-        <button id="topLogoutBtn" class="btn btn-danger btn-sm" style="display:none;" onclick="performLogout('manual')">Logout</button>
+        <button id="topLogoutBtn" class="btn btn-danger btn-sm" onclick="performLogout('manual')">Logout</button>
       </div>
       <div class="clock-box">
         <div id="clockTime" class="clock-time">--:--:-- --</div>
@@ -387,7 +387,7 @@
       <button onclick="closeDrawer(); showView('vipLoginView')">Super Admin VIP Pass (/vip-login)</button>
       <button id="drawerStudentBtn" style="display:none;" onclick="closeDrawer(); showView('studentView')">My Student Clinic Portal</button>
       <button id="drawerAdminBtn" style="display:none;" onclick="closeDrawer(); showView('adminView')">Admin / VIP Dashboard</button>
-      <button id="drawerLogoutBtn" style="display:none; background:#7f1d1d;" onclick="closeDrawer(); performLogout('manual')">Logout (Return to UB Services)</button>
+      <button id="drawerLogoutBtn" style="background:#7f1d1d;" onclick="closeDrawer(); performLogout('manual')">Logout (Return to UB Services)</button>
     </div>
   </div>
 
@@ -938,7 +938,7 @@
         <form id="apptForm">
           <div class="field"><label>Patient Name *</label><input id="apptFullName" name="full_name" required placeholder="Full Name" /></div>
           <div class="filter-grid">
-            <div class="field"><label>Phone *</label><input name="phone" required placeholder="09XX XXX XXXX" /></div>
+            <div class="field"><label>Phone (Numbers Only) *</label><input id="apptPhoneInput" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" oninput="this.value=this.value.replace(/[^0-9]/g,'')" required placeholder="09XXXXXXXXX" /></div>
             <div class="field"><label>Email *</label><input id="apptEmail" name="email" type="email" required placeholder="student@universityofbohol.edu.ph" /></div>
           </div>
           <div class="filter-grid">
@@ -986,7 +986,7 @@
             </div>
           </div>
           <div class="filter-grid">
-            <div class="field"><label>Telephone / Cellphone # *</label><input name="phone" required /></div>
+            <div class="field"><label>Telephone / Cellphone # (Numbers Only) *</label><input id="regPhoneInput" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" oninput="this.value=this.value.replace(/[^0-9]/g,'')" required placeholder="09XXXXXXXXX" /></div>
             <div class="field"><label>Course *</label><input name="course" required /></div>
             <div class="field"><label>ID No. *</label><input name="idNo" required /></div>
           </div>
@@ -1293,8 +1293,8 @@
       document.getElementById('topAdminBtn').style.display = isAdminOrVip ? 'inline-flex' : 'none';
       document.getElementById('drawerAdminBtn').style.display = isAdminOrVip ? 'block' : 'none';
 
-      document.getElementById('topLogoutBtn').style.display = user ? 'inline-flex' : 'none';
-      document.getElementById('drawerLogoutBtn').style.display = user ? 'block' : 'none';
+      document.getElementById('topLogoutBtn').style.display = 'inline-flex';
+      document.getElementById('drawerLogoutBtn').style.display = 'block';
 
       document.getElementById('backToStudentBtn').style.display = isStudent ? 'inline-flex' : 'none';
       document.getElementById('backToAdminBtn').style.display = isAdminOrVip ? 'inline-flex' : 'none';
@@ -1601,9 +1601,14 @@
       }
     }
 
-    // --- STUDENT & PUBLIC MODALS ---
+    // --- STUDENT & PUBLIC MODALS (DIGITS-ONLY PHONE ENFORCEMENT) ---
     document.getElementById('apptForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const phoneEl = document.getElementById('apptPhoneInput');
+      phoneEl.value = phoneEl.value.replace(/[^0-9]/g, '');
+      if (!/^[0-9]{7,15}$/.test(phoneEl.value)) {
+        return showAlert('apptAlert', 'Phone number must contain numbers only (7 to 15 digits, no letters).', 'err');
+      }
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/appointments', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
@@ -1616,6 +1621,11 @@
 
     document.getElementById('healthRecordForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const phoneEl = document.getElementById('regPhoneInput');
+      phoneEl.value = phoneEl.value.replace(/[^0-9]/g, '');
+      if (!/^[0-9]{7,15}$/.test(phoneEl.value)) {
+        return showAlert('regAlert', 'Telephone / Cellphone # must contain numbers only (7 to 15 digits, no letters).', 'err');
+      }
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/health-record-pdf', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
