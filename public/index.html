@@ -989,15 +989,111 @@
   </div>
 
   <script>
-    const DEPT_COURSES = {
-      'College of Nursing': ['BS Nursing'],
-      'College of Engineering & Technology': ['BS Information Technology', 'BS Computer Science', 'BS Civil Engineering', 'BS Architecture', 'BS Computer Engineering'],
-      'College of Business & Accountancy': ['BS Accountancy', 'BS Business Administration', 'BS Hospitality Management', 'BS Tourism Management'],
-      'Teachers College': ['Bachelor of Elementary Education', 'Bachelor of Secondary Education'],
-      'College of Criminal Justice': ['BS Criminology'],
-      'College of Arts & Sciences': ['BA Political Science', 'BS Psychology', 'BS Biology'],
-      'College of Pharmacy & Allied Health': ['BS Pharmacy', 'BS Medical Technology', 'BS Physical Therapy'],
-      'Senior High School / Basic Ed': ['STEM', 'ABM', 'HUMSS', 'TVL']
+   const DEPT_COURSES = {
+      'Graduate School': [
+        'Doctor of Philosophy in Educational Management',
+        'Doctor of Philosophy in Business Management',
+        'Doctor of Philosophy in Human Resource Management',
+        'Doctor of Philosophy in Public Administration',
+        'Doctor of Philosophy in Filipino',
+        'Master of Arts in Nursing major in Medical-Surgical Nursing',
+        'Master of Arts in Nursing major in Nursing Administration and Supervision',
+        'Master of Arts in Educational Management',
+        'Master of Arts in English',
+        'Master of Arts in Guidance and Counselling',
+        'Master of Arts in Psychology',
+        'Master of Arts in Teaching Filipino',
+        'Master of Arts in Teaching Mathematics',
+        'Master of Arts in Teaching Physical Education',
+        'Master of Arts in Teaching Social Science',
+        'Master of Arts in Education major in Elementary Math Teaching',
+        'Master of Arts in Education major in Elementary Science Teaching',
+        'Master of Arts in Education major in Pre-Elementary Teaching',
+        'Master in Public Administration',
+        'Master of Science in Business Administration'
+      ],
+      'College of Law': [
+        'Juris Doctor (non-thesis)',
+        'Master of Legal Studies'
+      ],
+      'College of Arts, Sciences, and Education': [
+        'Bachelor of Science in Psychology',
+        'Bachelor of Arts in English Language Studies',
+        'Bachelor of Arts in Political Science',
+        'Bachelor of Arts in Philosophy',
+        'Bachelor of Secondary Education major in English',
+        'Bachelor of Secondary Education major in Filipino',
+        'Bachelor of Secondary Education major in Mathematics',
+        'Bachelor of Secondary Education major in Social Studies',
+        'Bachelor of Secondary Education major in Science',
+        'Bachelor of Elementary Education',
+        'Bachelor of Early Childhood Education',
+        'Bachelor of Special Needs Education (Generalist)',
+        'Bachelor of Physical Education',
+        'Bachelor of Culture and Arts Education'
+      ],
+      'College of Business and Accountancy': [
+        'Bachelor of Science in Accountancy',
+        'Bachelor of Science in Business Administration major in Marketing Management',
+        'Bachelor of Science in Business Administration major in Financial Management',
+        'Bachelor of Science in Business Administration major in Operations Management',
+        'Bachelor of Science in Business Administration major in Human Resource Development Management'
+      ],
+      'College of Engineering, Technology, Architecture, and Fine Arts': [
+        'Bachelor of Science in Civil Engineering – Structural',
+        'Bachelor of Science in Civil Engineering – Water Resources',
+        'Bachelor of Science in Geodetic Engineering',
+        'Bachelor of Science in Electronics Engineering',
+        'Bachelor of Science in Electrical Engineering',
+        'Bachelor of Science in Industrial Engineering',
+        'Bachelor of Science in Mechanical Engineering',
+        'Bachelor of Science in Computer Engineering',
+        'Bachelor of Science in Computer Science',
+        'Bachelor of Science in Aircraft Maintenance Technology',
+        'Associate in Aircraft Maintenance Technology',
+        'Bachelor of Science in Architecture',
+        'Bachelor of Fine Arts major in Visual Communication/Advertising'
+      ],
+      'College of Hospitality Management, Tourism, and Nutrition': [
+        'Bachelor of Science in Hospitality Management',
+        'Bachelor of Science in Tourism Management',
+        'Bachelor of Science in Nutrition and Dietetics'
+      ],
+      'College of Allied Health Sciences': [
+        'Bachelor of Science in Nursing',
+        'Bachelor of Science in Midwifery'
+      ],
+      'College of Physical Therapy and Occupational Therapy': [
+        'Bachelor of Science in Physical Therapy',
+        'Bachelor of Science in Occupational Therapy'
+      ],
+      'College of Pharmacy': [
+        'Bachelor of Science in Pharmacy'
+      ],
+      'College of Criminal Justice': [
+        'Bachelor of Science in Criminology'
+      ],
+      'University Junior High School': [
+        'Grade 7 - Grade 10'
+      ],
+      'University Grade School': [
+        'PRE-SCHOOL – Kinder 1 and 2',
+        'ELEMENTARY – Grade 1 - 6'
+      ],
+      'Victoriano D. Tirol Advanced Learning Center': [
+        'PRE-SCHOOL – Toddler, Nursery, Kinder 1 and 2',
+        'ELEMENTARY – Grade 1 - 6',
+        'JUNIOR HIGH SCHOOL – Grade 7 - 10'
+      ],
+      'Victoriano D. Tirol Advanced Learning Center - Senior High School': [
+        'Grade 11 - Grade 12: GAS – General Academic Strand (Criminal Justice)',
+        'Grade 11 - Grade 12: GAS – General Academic Strand (Hospitality and Wellness)',
+        'Grade 11 - Grade 12: GAS – General Academic Strand (Design and Industrial Arts)',
+        'Grade 11 - Grade 12: GAS – General Academic Strand (Pedagogics)',
+        'Grade 11 - Grade 12: STEM – Science, Technology, Engineering and Mathematics',
+        'Grade 11 - Grade 12: HUMSS – Humanities and Social Science',
+        'Grade 11 - Grade 12: ABM – Accounting Business and Management'
+      ]
     };
 
     let currentUser = null;
