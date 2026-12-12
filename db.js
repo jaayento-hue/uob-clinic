@@ -141,14 +141,23 @@ async function initDb() {
   }
 }
 
+function isWebUrl(value) {
+  if (!value || /[\s\[\]()<>]/.test(value)) return false; // rejects Markdown links and stray brackets
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 async function getUbServicesPortalUrl() {
   const { rows } = await pool.query(
     `SELECT value FROM system_settings WHERE key = 'ub_services_portal_url' LIMIT 1`
   );
-  if (rows.length && rows[0].value.trim()) {
-    return rows[0].value.trim();
-  }
-  return (process.env.UB_SERVICES_PORTAL_URL || '').trim();
+  const saved = rows.length ? rows[0].value.trim() : '';
+  const candidate = saved || (process.env.UB_SERVICES_PORTAL_URL || '').trim();
+  return isWebUrl(candidate) ? candidate : ''; // invalid values fall back to the clinic login page
 }
 
 async function logRfidVisit(rawRfid, purpose = 'Consultation', reason = null) {

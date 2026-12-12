@@ -403,6 +403,9 @@ app.post('/api/super-admin/portal-url', requireSuperAdmin, async (req, res) => {
       await pool.query(`DELETE FROM system_settings WHERE key = 'ub_services_portal_url'`);
       return res.json({ ok: true, ubPortalLogoutUrl: process.env.UB_SERVICES_PORTAL_URL || '' });
     }
+    if (!/^https?:\/\/[^\s\[\]()<>]+$/i.test(cleanUrl) || !URL.canParse(cleanUrl)) {
+      return res.status(400).json({ error: 'Enter a plain web address starting with https:// (no brackets or Markdown link text).' });
+    }
     await pool.query(
       `INSERT INTO system_settings (key, value, updated_at)
        VALUES ('ub_services_portal_url', $1, NOW())
