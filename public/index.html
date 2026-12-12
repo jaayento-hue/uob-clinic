@@ -762,12 +762,22 @@
             <button class="btn btn-primary" onclick="downloadAdminReport('visit-records')">Download PDF</button>
           </div>
           <div class="report-card">
+           <div class="report-grid">
+          <div class="report-card">
             <div>
-              <h3>Student record forms</h3>
-              <p>One clinic record form per student: personal info plus their full visit history.</p>
+              <h3>Student list</h3>
+              <p>Personal info of every student, grouped by course and year, with visit counts and last visit.</p>
             </div>
-            <button class="btn btn-primary" onclick="downloadAdminReport('student-forms')">Download PDF</button>
+            <button class="btn btn-primary" onclick="downloadAdminReport('student-list')">Download PDF</button>
           </div>
+          <div class="report-card">
+            <div>
+              <h3>Clinic visit records</h3>
+              <p>Every clinic visit (date, purpose, remarks) grouped by the student's course and year.</p>
+            </div>
+            <button class="btn btn-primary" onclick="downloadAdminReport('visit-records')">Download PDF</button>
+          </div>
+        </div>
         </div>
       </div>
 
