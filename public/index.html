@@ -126,7 +126,7 @@
     .drawer button:hover { background: rgba(255, 255, 255, 0.18); }
 
     /* Main Centered Card Shell */
-    .shell { max-width: 1120px; margin: 1.5rem auto 2.5rem; padding: 0 1rem; }
+    .shell { max-width: 1120px; margin: 1.5rem auto 2.5rem; padding: 0 1rem; position: relative; z-index: 10; }
     .main-card {
       background: var(--card-bg);
       border-radius: 14px;
@@ -308,12 +308,8 @@
     .badge.slot-badge { background: #fef08a; color: #854d0e; }
 
     /* 50-Slot Today's Log Highlighting */
-    tr.latest-slot-row {
-      background: #fefce8;
-    }
-    tr.latest-slot-row td:first-child {
-      border-left: 4px solid var(--gold);
-    }
+    tr.latest-slot-row { background: #fefce8; }
+    tr.latest-slot-row td:first-child { border-left: 4px solid var(--gold); }
     .slot-num {
       display: inline-flex;
       align-items: center;
@@ -454,8 +450,8 @@
     </div>
   </div>
 
-  <!-- VIEW 1: UB SERVICES ENTRY POINT — CLINIC LOGIN PAGE (/login) -->
-  <main id="loginView" class="shell" style="display:none;">
+  <!-- VIEW 1: UB SERVICES ENTRY POINT — CLINIC LOGIN PAGE (/login) — VISIBLE BY DEFAULT -->
+  <main id="loginView" class="shell">
     <div class="main-card" style="max-width:480px; margin:1.75rem auto;">
       <div style="margin-bottom:0.4rem;">
         <span class="badge">UB Services — Clinic Module</span>
@@ -486,7 +482,7 @@
     </div>
   </main>
 
-  <!-- VIEW 2: STUDENT PORTAL (RFID Scanner, Book Appointment, Register Student Only) -->
+  <!-- VIEW 2: STUDENT PORTAL -->
   <main id="studentView" class="shell" style="display:none;">
     <div class="main-card">
       <div class="admin-head">
@@ -528,7 +524,7 @@
     </div>
   </main>
 
-  <!-- VIEW 3: RFID SCANNER (Check-In Only — Today's Log is in Admin) -->
+  <!-- VIEW 3: RFID SCANNER -->
   <main id="scannerView" class="shell" style="display:none;">
     <div class="main-card">
       <div id="scannerBackBar" style="margin-bottom:0.9rem;">
@@ -605,7 +601,7 @@
 
       <div id="adminAlert" class="alert"></div>
 
-      <!-- TAB 0: TODAY'S LOG (50-Slot Capacity — Resets to 1/50 when count > 50 & Archives Completed 50) -->
+      <!-- TAB 0: TODAY'S LOG (50-Slot Capacity) -->
       <div id="tabTodaysLog" class="tab-pane active">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; flex-wrap:wrap; gap:0.5rem;">
           <div class="slot-meta-bar">
@@ -836,7 +832,7 @@
   <div id="studentSignupModal" class="modal-bg" onclick="if(event.target===this) closeModal('studentSignupModal')">
     <div class="modal" style="max-width:560px;">
       <div class="modal-head">
-        <strong>Student Portal — Login & Services</strong>
+        <strong>Student Portal — Login &amp; Services</strong>
         <button class="modal-close" onclick="closeModal('studentSignupModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -879,7 +875,7 @@
           </div>
           <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
             <button type="button" class="btn btn-outline" onclick="closeModal('studentSignupModal')">Cancel</button>
-            <button type="submit" class="btn btn-primary">Register & Sign In</button>
+            <button type="submit" class="btn btn-primary">Register &amp; Sign In</button>
           </div>
         </form>
       </div>
@@ -1143,11 +1139,11 @@
 
     function escapeHtml(str) {
       return String(str ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function initDeptSelects() {
@@ -1189,7 +1185,8 @@
 
     function showView(viewId) {
       ['loginView', 'studentView', 'scannerView', 'adminView'].forEach(id => {
-        document.getElementById(id).style.display = id === viewId ? 'block' : 'none';
+        const el = document.getElementById(id);
+        if (el) el.style.display = id === viewId ? 'block' : 'none';
       });
       if (adminLogPollInterval) {
         clearInterval(adminLogPollInterval);
@@ -1279,7 +1276,7 @@
       document.addEventListener(evt, resetStudentIdleTimer, { passive: true });
     });
 
-    // --- LOGOUT & UNIVERSITY OF BOHOL SERVICES FRONT PAGE REDIRECT ---
+    // --- LOGOUT ---
     async function performLogout(reason = 'manual') {
       stopStudentTimeoutMonitor();
       try {
@@ -1411,7 +1408,7 @@
       showView('studentView');
     });
 
-    // --- 50-SLOT TODAY'S LOG (RESETS TO 1/50 WHEN ABOVE 50 & ARCHIVES COMPLETED 50) ---
+    // --- 50-SLOT TODAY'S LOG ---
     function getArchivedVisitsStore() {
       try {
         const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
@@ -1641,7 +1638,7 @@
           return;
         }
 
-        box.innerHTML = `<table><thead><tr><th style="width:95px;">#</th><th>Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th></tr></thead><tbody>` +
+        box.innerHTML = `<table><thead><tr><th style="width:95px;">#</th><th>Time</th><th>Student ID</th><th>Name</th><th>Course &amp; Year</th><th>Purpose</th><th>Remarks</th></tr></thead><tbody>` +
           rolling.slots.map(item => {
             const v = item.visit;
             return `<tr class="${item.isLatest ? 'latest-slot-row' : ''}">
@@ -1664,7 +1661,7 @@
       }
     }
 
-    // --- STUDENT & PUBLIC MODALS (NUMBERS-ONLY ENFORCEMENT FOR PHONE & ID NO.) ---
+    // --- STUDENT & PUBLIC MODALS ---
     document.getElementById('apptForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const phoneEl = document.getElementById('apptPhoneInput');
@@ -1889,7 +1886,7 @@
         box.innerHTML = '<div class="empty-msg">No clinic visit records found for the selected filters.</div>';
         return;
       }
-      box.innerHTML = `<table><thead><tr><th>Date & Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
+      box.innerHTML = `<table><thead><tr><th>Date &amp; Time</th><th>Student ID</th><th>Name</th><th>Course &amp; Year</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
         rows.map(v => {
           const k = v.id != null ? `id:${v.id}` : `ts:${v.student_no}|${v.logged_at}`;
           const wasArchived = archivedKeySet.has(k);
@@ -1973,7 +1970,7 @@
         box.innerHTML = `<div class="empty-msg">No ${escapeHtml(status)} consultation requests.</div>`;
         return;
       }
-      box.innerHTML = `<table><thead><tr><th>Patient</th><th>Contact</th><th>Date & Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
+      box.innerHTML = `<table><thead><tr><th>Patient</th><th>Contact</th><th>Date &amp; Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
         rows.map(a => `<tr>
           <td><strong>${escapeHtml(a.full_name)}</strong></td>
           <td>${escapeHtml(a.contact || '—')}</td>
@@ -1995,7 +1992,7 @@
       loadConsultations();
     }
 
-    // --- STUDENT ACCOUNTS TAB (SEARCH BAR + STUDENTS NAME + 2 OPTIONS: VIEW STUDENT REPORT & STUDENTS RECORD) ---
+    // --- STUDENT ACCOUNTS TAB ---
     async function loadStudentAccounts() {
       const box = document.getElementById('accountsBox');
       box.innerHTML = '<div class="empty-msg">Loading student accounts...</div>';
@@ -2144,7 +2141,6 @@
         .sort((a, b) => (new Date(b.logged_at).getTime() || 0) - (new Date(a.logged_at).getTime() || 0));
     }
 
-    // OPTION 1: VIEW STUDENT REPORT
     async function openStudentReportModal(idx) {
       const student = cachedStudentAccounts[idx];
       if (!student) return;
@@ -2184,7 +2180,7 @@
           <div><div class="profile-item-lbl">Full Name</div><div class="profile-item-val">${escapeHtml(student.full_name)}</div></div>
           <div><div class="profile-item-lbl">Student ID No.</div><div class="profile-item-val">${escapeHtml(student.student_no || '—')}</div></div>
           <div><div class="profile-item-lbl">Department</div><div class="profile-item-val">${escapeHtml(student.department || '—')}</div></div>
-          <div><div class="profile-item-lbl">Course & Year</div><div class="profile-item-val">${escapeHtml(student.course || '—')} ${escapeHtml(student.year_level || '')}</div></div>
+          <div><div class="profile-item-lbl">Course &amp; Year</div><div class="profile-item-val">${escapeHtml(student.course || '—')} ${escapeHtml(student.year_level || '')}</div></div>
         </div>
 
         <div class="kpi-grid">
@@ -2211,7 +2207,7 @@
           <div class="sec-label" style="margin-bottom:0.45rem;">Clinic Visit Report History</div>
           <div class="data-box" style="min-height:auto;">
             ${visits.length
-              ? `<table><thead><tr><th>Date & Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
+              ? `<table><thead><tr><th>Date &amp; Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
                 visits.map(v => `<tr>
                   <td>${new Date(v.logged_at).toLocaleString()}</td>
                   <td><span class="badge">${escapeHtml(v.purpose || 'Consultation')}</span></td>
@@ -2229,7 +2225,6 @@
       `;
     }
 
-    // OPTION 2: STUDENTS RECORD
     async function openStudentRecordModal(idx) {
       const student = cachedStudentAccounts[idx];
       if (!student) return;
@@ -2268,7 +2263,7 @@
 
       body.innerHTML = `
         ${approvalControls}
-        <div class="sec-label" style="margin-bottom:0.45rem;">Student Profile & Account Information</div>
+        <div class="sec-label" style="margin-bottom:0.45rem;">Student Profile &amp; Account Information</div>
         <div class="profile-grid">
           <div><div class="profile-item-lbl">Full Name</div><div class="profile-item-val">${escapeHtml(student.full_name)}</div></div>
           <div><div class="profile-item-lbl">Student ID No.</div><div class="profile-item-val">${escapeHtml(student.student_no || '—')}</div></div>
@@ -2284,7 +2279,7 @@
           <div class="sec-label" style="margin-bottom:0.45rem;">Clinic Visit Records (${visits.length})</div>
           <div class="data-box" style="min-height:auto;">
             ${visits.length
-              ? `<table><thead><tr><th>Date & Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
+              ? `<table><thead><tr><th>Date &amp; Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
                 visits.map(v => `<tr>
                   <td>${new Date(v.logged_at).toLocaleString()}</td>
                   <td><span class="badge">${escapeHtml(v.purpose || 'Consultation')}</span></td>
@@ -2299,7 +2294,7 @@
           <div class="sec-label" style="margin-bottom:0.45rem;">Consultation / Appointment Requests (${studentAppts.length})</div>
           <div class="data-box" style="min-height:auto;">
             ${studentAppts.length
-              ? `<table><thead><tr><th>Preferred Date & Time</th><th>Reason</th><th>Status</th></tr></thead><tbody>` +
+              ? `<table><thead><tr><th>Preferred Date &amp; Time</th><th>Reason</th><th>Status</th></tr></thead><tbody>` +
                 studentAppts.map(a => `<tr>
                   <td>${escapeHtml(String(a.preferred_date).slice(0, 10))} ${escapeHtml(a.preferred_time || '')}</td>
                   <td>${escapeHtml(a.reason || '—')}</td>
@@ -2326,7 +2321,7 @@
       }
     }
 
-    // --- INITIAL BOOT & ROUTING (/login, /) ---
+    // --- INITIAL BOOT & ROUTING ---
     (async function boot() {
       const todayIso = new Date().toISOString().slice(0, 10);
       document.getElementById('anaDay').value = todayIso;
@@ -2335,12 +2330,7 @@
       document.getElementById('pdfRefDate').value = todayIso;
       initDeptSelects();
 
-      const res = await fetch('/api/auth/me?passive=1');
-      const auth = await res.json();
-      applyAuthUi(auth.user);
-
       const qs = new URLSearchParams(window.location.search);
-
       if (qs.get('timedOut') === '1') {
         showView('loginView');
         showAlert('loginBannerAlert', 'Your student session was automatically logged out after 1 minute of inactivity.', 'info');
@@ -2352,11 +2342,22 @@
         return;
       }
 
-      if (auth.user) {
-        showView(auth.user.role === 'student' ? 'studentView' : 'adminView');
-      } else {
-        showView('loginView');
+      try {
+        const res = await fetch('/api/auth/me?passive=1');
+        if (res.ok) {
+          const auth = await res.json();
+          if (auth && auth.user) {
+            applyAuthUi(auth.user);
+            showView(auth.user.role === 'student' ? 'studentView' : 'adminView');
+            return;
+          }
+        }
+      } catch (_err) {
+        // Keep loginView visible if auth check fails
       }
+
+      applyAuthUi(null);
+      showView('loginView');
     })();
   </script>
 </body>
