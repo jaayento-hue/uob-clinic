@@ -134,24 +134,6 @@
       padding: 1.5rem 1.75rem;
     }
 
-    /* VIP Pass Gold Card Accent */
-    .vip-card {
-      border: 2px solid var(--gold);
-      box-shadow: 0 22px 50px rgba(234, 179, 8, 0.22);
-    }
-    .vip-badge {
-      display: inline-block;
-      background: linear-gradient(135deg, #facc15, #ca8a04);
-      color: #111827;
-      font-weight: 800;
-      font-size: 0.72rem;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      padding: 0.24rem 0.65rem;
-      border-radius: 999px;
-      margin-bottom: 0.5rem;
-    }
-
     /* Ready-to-Scan Banner */
     .scan-banner {
       background: #fefce8;
@@ -235,7 +217,6 @@
       cursor: pointer;
     }
     .tab-link.active { color: var(--navy); border-bottom-color: var(--gold); }
-    .tab-link.vip-tab { color: #92400e; }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
@@ -293,9 +274,9 @@
     .badge { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: #e2e8f0; }
     .badge.ok { background: #dcfce7; color: #166534; }
     .badge.warn { background: #fef3c7; color: #92400e; }
-    .badge.vip { background: #fef08a; color: #854d0e; }
+    .badge.slot-badge { background: #fef08a; color: #854d0e; }
 
-    /* Rolling 50-Slot Today's Log Highlighting */
+    /* 50-Slot Today's Log Highlighting */
     tr.latest-slot-row {
       background: #fefce8;
     }
@@ -386,7 +367,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('drawerBg').classList.add('open')">☰</button>
-     <img src="/ub-logo.png?v=2" alt="University of Bohol Seal" class="crest-logo" />
+      <img src="/ub-logo.png?v=2" alt="University of Bohol Seal" class="crest-logo" />
       <div>
         <div class="brand-title">University of Bohol</div>
         <div class="brand-sub">Clinic Management System</div>
@@ -395,10 +376,8 @@
     <div class="topbar-right">
       <span id="studentTimeoutPill" class="timeout-pill">Auto-logout in 60s</span>
       <div class="nav-actions">
-        <button class="btn btn-outline btn-sm" onclick="showView('loginView')">Clinic Login</button>
         <button id="topAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('adminView')">Admin Dashboard</button>
         <button id="topStudentBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('studentView')">My Clinic Portal</button>
-        <button id="topLogoutBtn" class="btn btn-danger btn-sm" onclick="performLogout('manual')">Logout</button>
       </div>
       <div class="clock-box">
         <div id="clockTime" class="clock-time">--:--:-- --</div>
@@ -412,9 +391,8 @@
     <div class="drawer">
       <h3>UB Medical Clinic</h3>
       <button onclick="closeDrawer(); showView('loginView')">Clinic Portal Login (/login)</button>
-      <button onclick="closeDrawer(); showView('vipLoginView')">Super Admin VIP Pass (/vip-login)</button>
       <button id="drawerStudentBtn" style="display:none;" onclick="closeDrawer(); showView('studentView')">My Student Clinic Portal</button>
-      <button id="drawerAdminBtn" style="display:none;" onclick="closeDrawer(); showView('adminView')">Admin / VIP Dashboard</button>
+      <button id="drawerAdminBtn" style="display:none;" onclick="closeDrawer(); showView('adminView')">Admin Dashboard</button>
       <button id="drawerLogoutBtn" style="background:#7f1d1d;" onclick="closeDrawer(); performLogout('manual')">Logout (Return to UB Services)</button>
     </div>
   </div>
@@ -422,9 +400,8 @@
   <!-- VIEW 1: UB SERVICES ENTRY POINT — CLINIC LOGIN PAGE (/login) -->
   <main id="loginView" class="shell" style="display:none;">
     <div class="main-card" style="max-width:480px; margin:1.75rem auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+      <div style="margin-bottom:0.4rem;">
         <span class="badge">UB Services — Clinic Module</span>
-        <a href="/vip-login" onclick="event.preventDefault(); showView('vipLoginView');" style="font-size:0.78rem; color:var(--navy); font-weight:700; text-decoration:none;">Super Admin VIP Pass →</a>
       </div>
       <h1 style="font-family:Georgia,serif; font-size:1.5rem; margin-bottom:0.25rem;">Clinic Portal Sign In</h1>
       <p style="color:var(--muted); font-size:0.86rem; margin-bottom:1rem;">
@@ -452,36 +429,7 @@
     </div>
   </main>
 
-  <!-- VIEW 2: SUPER ADMIN EXCLUSIVE ACCESS ("VIP PASS" — /vip-login) -->
-  <main id="vipLoginView" class="shell" style="display:none;">
-    <div class="main-card vip-card" style="max-width:480px; margin:1.75rem auto;">
-      <span class="vip-badge">★ VIP Pass — Exclusive Super Admin Access</span>
-      <h1 style="font-family:Georgia,serif; font-size:1.5rem; margin-bottom:0.25rem;">UB Services Super Admin Portal</h1>
-      <p style="color:var(--muted); font-size:0.86rem; margin-bottom:1rem;">
-        Exclusive administrative gateway for the overall University of Bohol Services Super Admin. Grants full privileges to manage Clinic Head accounts, portal redirects, and all Clinic settings.
-      </p>
-
-      <div id="vipLoginAlert" class="alert"></div>
-
-      <form id="vipLoginForm">
-        <div class="field">
-          <label>Super Admin VIP Username</label>
-          <input id="vipUsername" required placeholder="Enter VIP username" autocomplete="username" />
-        </div>
-        <div class="field">
-          <label>Super Admin VIP Password</label>
-          <input id="vipPassword" type="password" required placeholder="Enter VIP password" autocomplete="current-password" />
-        </div>
-        <button type="submit" class="btn btn-gold" style="width:100%; margin-bottom:0.75rem;">Activate VIP Access</button>
-      </form>
-
-      <div style="text-align:center;">
-        <a href="/login" onclick="event.preventDefault(); showView('loginView');" style="font-size:0.82rem; color:var(--muted); text-decoration:none;">← Back to Standard Student / Clinic Head Login</a>
-      </div>
-    </div>
-  </main>
-
-  <!-- VIEW 3: STUDENT PORTAL (RFID Scanner, Book Appointment, Register Student Only) -->
+  <!-- VIEW 2: STUDENT PORTAL (RFID Scanner, Book Appointment, Register Student Only) -->
   <main id="studentView" class="shell" style="display:none;">
     <div class="main-card">
       <div class="admin-head">
@@ -523,7 +471,7 @@
     </div>
   </main>
 
-  <!-- VIEW 4: RFID SCANNER (Check-In Only — Today's Log is in Admin) -->
+  <!-- VIEW 3: RFID SCANNER (Check-In Only — Today's Log is in Admin) -->
   <main id="scannerView" class="shell" style="display:none;">
     <div class="main-card">
       <div id="scannerBackBar" style="margin-bottom:0.9rem;">
@@ -574,15 +522,12 @@
     </div>
   </main>
 
-  <!-- VIEW 5: ADMIN & SUPER ADMIN ("VIP PASS") DASHBOARD -->
+  <!-- VIEW 4: ADMIN DASHBOARD -->
   <main id="adminView" class="shell" style="display:none;">
     <div id="adminDashCard" class="main-card">
       <div class="admin-head">
         <div>
-          <div style="display:flex; align-items:center; gap:0.5rem;">
-            <h1 id="adminPortalTitle">Admin</h1>
-            <span id="vipRoleBadge" class="vip-badge" style="display:none; margin:0;">★ VIP Pass Active</span>
-          </div>
+          <h1 id="adminPortalTitle">Admin</h1>
           <div id="signedInText" class="signed-in">Signed in</div>
         </div>
         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
@@ -599,18 +544,17 @@
         <button class="tab-link" onclick="switchAdminTab('tabPdf', this)">PDF reports</button>
         <button class="tab-link" onclick="switchAdminTab('tabConsultations', this)">Consultation requests</button>
         <button class="tab-link" onclick="switchAdminTab('tabAccounts', this)">Student accounts</button>
-        <button id="vipTabBtn" class="tab-link vip-tab" style="display:none;" onclick="switchAdminTab('tabVipAdmins', this)">★ Manage Admins & UB Portal URL</button>
       </div>
 
       <div id="adminAlert" class="alert"></div>
 
-      <!-- TAB 0: TODAY'S LOG (Admin Only — 50-Slot Rolling Ring Buffer #1..#50) -->
+      <!-- TAB 0: TODAY'S LOG (50-Slot Capacity — Resets to 1/50 when count > 50 & Archives Completed 50) -->
       <div id="tabTodaysLog" class="tab-pane active">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; flex-wrap:wrap; gap:0.5rem;">
           <div class="slot-meta-bar">
             <span class="sec-label">Today's Clinic Visit Log</span>
             <span id="todaysSlotCountBadge" class="badge">0 / 50 slots</span>
-            <span id="todaysLatestSlotBadge" class="badge vip" style="display:none;">Current Slot: #1</span>
+            <span id="todaysLatestSlotBadge" class="badge slot-badge" style="display:none;">Latest: #1</span>
             <span id="todaysArchivedBadge" class="badge ok" style="display:none;">0 archived to Clinic records</span>
           </div>
           <button class="btn btn-outline btn-sm" onclick="loadTodaysLog()">Refresh</button>
@@ -674,6 +618,7 @@
               <option>Medical Clearance</option>
               <option>Medicine</option>
               <option>Dental</option>
+              <option>Registration</option>
             </select>
           </div>
           <div class="field"><label>Department</label><select id="recDept" onchange="populateCourses('recDept','recCourse'); loadClinicRecords()"></select></div>
@@ -795,75 +740,8 @@
         </p>
         <div id="accountsBox" class="data-box"></div>
       </div>
-
-      <!-- TAB 7 (SUPER ADMIN VIP EXCLUSIVE): MANAGE ADMINS & UB SERVICES PORTAL URL -->
-      <div id="tabVipAdmins" class="tab-pane">
-        <div class="report-grid" style="margin-bottom:1.25rem; margin-top:0;">
-          <div class="report-card">
-            <div>
-              <h3>UB Services Integration Entry URLs</h3>
-              <p style="margin-bottom:0.5rem;">Provide these direct links to the main UB Services platform team:</p>
-              <div style="font-size:0.8rem; margin-bottom:0.4rem; display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
-                <span><strong>Clinic Login URL:</strong> <code id="displayLoginUrl">/login</code></span>
-                <button type="button" class="btn btn-outline btn-sm" onclick="copyText('displayLoginUrl')">Copy</button>
-              </div>
-              <div style="font-size:0.8rem; display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
-                <span><strong>Super Admin VIP URL:</strong> <code id="displayVipUrl">/vip-login</code></span>
-                <button type="button" class="btn btn-outline btn-sm" onclick="copyText('displayVipUrl')">Copy</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="report-card">
-            <div>
-              <h3>UB Services Logout Redirect URL (Exit Point)</h3>
-              <p style="margin-bottom:0.5rem;">Main University of Bohol Services front page URL for Logout & Student 60s timeout:</p>
-              <form class="inline-row" onsubmit="event.preventDefault(); saveUbPortalUrl();">
-                <input id="ubPortalUrlInput" placeholder="https://ub-services-portal.example.com" />
-                <button type="submit" class="btn btn-primary btn-sm">Save URL</button>
-              </form>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
-          <h3 style="font-size:1rem; color:#0f172a;">Clinic Head (Admin) & Super Admin Accounts</h3>
-          <button class="btn btn-gold btn-sm" onclick="openModal('createAdminModal')">+ Create Clinic Head Admin</button>
-        </div>
-        <div id="vipAdminsBox" class="data-box"></div>
-      </div>
     </div>
   </main>
-
-  <!-- MODAL: CREATE CLINIC HEAD ADMIN (Super Admin VIP Only) -->
-  <div id="createAdminModal" class="modal-bg" onclick="if(event.target===this) closeModal('createAdminModal')">
-    <div class="modal" style="max-width:480px;">
-      <div class="modal-head">
-        <strong>+ Create Clinic Head (Admin) Account</strong>
-        <button class="modal-close" onclick="closeModal('createAdminModal')">✕</button>
-      </div>
-      <div class="modal-body">
-        <div id="createAdminAlert" class="alert"></div>
-        <form id="createAdminForm">
-          <div class="field"><label>Full Name *</label><input name="full_name" required placeholder="e.g. Dr. Maria Santos (Clinic Head)" /></div>
-          <div class="field"><label>Admin Username *</label><input name="username" required placeholder="e.g. clinic_head" /></div>
-          <div class="field"><label>Email (Optional)</label><input name="email" type="email" placeholder="clinichead@universityofbohol.edu.ph" /></div>
-          <div class="field"><label>Password (min 6 characters) *</label><input name="password" type="password" required minlength="6" /></div>
-          <div class="field">
-            <label>Role *</label>
-            <select name="role">
-              <option value="admin">Admin (Clinic Head)</option>
-              <option value="super_admin">Super Admin (VIP Pass)</option>
-            </select>
-          </div>
-          <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
-            <button type="button" class="btn btn-outline" onclick="closeModal('createAdminModal')">Cancel</button>
-            <button type="submit" class="btn btn-primary">Create Admin Account</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
 
   <!-- MODAL: STUDENT PORTAL LOGIN & STUDENT ACTIONS -->
   <div id="studentSignupModal" class="modal-bg" onclick="if(event.target===this) closeModal('studentSignupModal')">
@@ -885,7 +763,7 @@
         <div id="stuSignupAlert" class="alert"></div>
         <form id="studentSignupForm">
           <div class="filter-grid">
-            <div class="field"><label>Student ID No. *</label><input name="student_no" required placeholder="e.g. 2026-00123" /></div>
+            <div class="field"><label>Student ID No. (Numbers Only) *</label><input id="signupStudentNoInput" name="student_no" inputmode="numeric" pattern="[0-9-]{4,20}" oninput="this.value=this.value.replace(/[^0-9-]/g,'')" required placeholder="e.g. 2026-00123" /></div>
             <div class="field"><label>Full Name *</label><input name="full_name" required placeholder="Dela Cruz, Juan M." /></div>
           </div>
           <div class="filter-grid">
@@ -931,7 +809,7 @@
         <form id="addStudentForm">
           <div class="filter-grid">
             <div class="field"><label>Full Name *</label><input name="full_name" required placeholder="Dela Cruz, Juan M." /></div>
-            <div class="field"><label>Student ID No.</label><input name="student_no" placeholder="2026-00123" /></div>
+            <div class="field"><label>Student ID No. (Numbers Only)</label><input id="addStudentNoInput" name="student_no" inputmode="numeric" pattern="[0-9-]{4,20}" oninput="this.value=this.value.replace(/[^0-9-]/g,'')" placeholder="e.g. 2026-00123" /></div>
           </div>
           <div class="filter-grid">
             <div class="field"><label>Department</label><select id="modalDept" name="department" onchange="populateCourses('modalDept','modalCourse')"></select></div>
@@ -1022,7 +900,7 @@
           <div class="filter-grid">
             <div class="field"><label>Telephone / Cellphone # (Numbers Only) *</label><input id="regPhoneInput" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" oninput="this.value=this.value.replace(/[^0-9]/g,'')" required placeholder="09XXXXXXXXX" /></div>
             <div class="field"><label>Course *</label><input name="course" required /></div>
-            <div class="field"><label>ID No. *</label><input name="idNo" required /></div>
+            <div class="field"><label>ID No. (Numbers Only) *</label><input id="regIdNoInput" name="idNo" inputmode="numeric" pattern="[0-9-]{4,20}" oninput="this.value=this.value.replace(/[^0-9-]/g,'')" required placeholder="e.g. 2501-1340" /></div>
           </div>
           <div class="field"><label>Place of Birth *</label><input name="placeOfBirth" required /></div>
           <div class="field"><label>Home Address *</label><input name="homeAddress" required /></div>
@@ -1156,6 +1034,7 @@
     let studentIdleSecondsLeft = 60;
     let studentIdleInterval = null;
     let lastActivityPing = 0;
+    let adminLogPollInterval = null;
 
     // Global Fetch Wrapper: If server enforces Student 60s idle expiry, redirect immediately
     const origFetch = window.fetch.bind(window);
@@ -1171,12 +1050,6 @@
       }
       return response;
     };
-
-    function copyText(elementId) {
-      const text = document.getElementById(elementId).textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(text);
-      showAlert('adminAlert', `Copied to clipboard: ${text}`);
-    }
 
     function initDeptSelects() {
       const depts = Object.keys(DEPT_COURSES);
@@ -1216,12 +1089,23 @@
     function closeDrawer() { document.getElementById('drawerBg').classList.remove('open'); }
 
     function showView(viewId) {
-      ['loginView', 'vipLoginView', 'studentView', 'scannerView', 'adminView'].forEach(id => {
+      ['loginView', 'studentView', 'scannerView', 'adminView'].forEach(id => {
         document.getElementById(id).style.display = id === viewId ? 'block' : 'none';
       });
-      if (viewId === 'adminView' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin')) {
+      if (adminLogPollInterval) {
+        clearInterval(adminLogPollInterval);
+        adminLogPollInterval = null;
+      }
+      if (viewId === 'adminView' && currentUser && currentUser.role !== 'student') {
         loadTodaysLog();
         loadStudents();
+        adminLogPollInterval = setInterval(() => {
+          const isAdminVisible = document.getElementById('adminView').style.display !== 'none';
+          const isLogTabActive = document.getElementById('tabTodaysLog').classList.contains('active');
+          if (isAdminVisible && isLogTabActive) {
+            loadTodaysLog();
+          }
+        }, 5000);
       }
     }
 
@@ -1244,7 +1128,7 @@
       document.getElementById('ageDisplay').value = age >= 0 ? age : '';
     }
 
-    // --- 60-SECOND STUDENT IDLE AUTO-LOGOUT (EXCLUDES ADMIN & SUPER ADMIN) ---
+    // --- 60-SECOND STUDENT IDLE AUTO-LOGOUT ---
     function stopStudentTimeoutMonitor() {
       if (studentIdleInterval) clearInterval(studentIdleInterval);
       studentIdleInterval = null;
@@ -1321,20 +1205,18 @@
     function applyAuthUi(user) {
       currentUser = user;
       const isStudent = Boolean(user && user.role === 'student');
-      const isAdminOrVip = Boolean(user && (user.role === 'admin' || user.role === 'super_admin'));
-      const isSuperAdmin = Boolean(user && user.role === 'super_admin');
+      const isAdmin = Boolean(user && user.role !== 'student');
 
       document.getElementById('topStudentBtn').style.display = isStudent ? 'inline-flex' : 'none';
       document.getElementById('drawerStudentBtn').style.display = isStudent ? 'block' : 'none';
 
-      document.getElementById('topAdminBtn').style.display = isAdminOrVip ? 'inline-flex' : 'none';
-      document.getElementById('drawerAdminBtn').style.display = isAdminOrVip ? 'block' : 'none';
+      document.getElementById('topAdminBtn').style.display = isAdmin ? 'inline-flex' : 'none';
+      document.getElementById('drawerAdminBtn').style.display = isAdmin ? 'block' : 'none';
 
-      document.getElementById('topLogoutBtn').style.display = 'inline-flex';
-      document.getElementById('drawerLogoutBtn').style.display = 'block';
+      document.getElementById('drawerLogoutBtn').style.display = user ? 'block' : 'none';
 
       document.getElementById('backToStudentBtn').style.display = isStudent ? 'inline-flex' : 'none';
-      document.getElementById('backToAdminBtn').style.display = isAdminOrVip ? 'inline-flex' : 'none';
+      document.getElementById('backToAdminBtn').style.display = isAdmin ? 'inline-flex' : 'none';
       document.getElementById('backToLoginBtn').style.display = !user ? 'inline-flex' : 'none';
 
       if (isStudent) {
@@ -1347,13 +1229,35 @@
         stopStudentTimeoutMonitor();
       }
 
-      if (isAdminOrVip) {
-        const roleLabel = isSuperAdmin ? 'Super Admin (VIP Pass)' : 'Admin (Clinic Head)';
-        document.getElementById('adminPortalTitle').textContent = isSuperAdmin ? 'Super Admin Portal' : 'Admin';
-        document.getElementById('signedInText').textContent = `Signed in as ${user.full_name} — ${roleLabel}`;
-        document.getElementById('vipRoleBadge').style.display = isSuperAdmin ? 'inline-block' : 'none';
-        document.getElementById('vipTabBtn').style.display = isSuperAdmin ? 'inline-block' : 'none';
-        if (isSuperAdmin) loadPortalConfig();
+      if (isAdmin) {
+        document.getElementById('adminPortalTitle').textContent = 'Admin';
+        document.getElementById('signedInText').textContent = `Signed in as ${user.full_name} — Admin (Clinic Head)`;
+      }
+    }
+
+    // Helper: Ensure a recently registered student is also logged into Today's Log
+    async function logRegistrationEntry(studentId, studentNo, reason = 'Recently registered student') {
+      try {
+        let targetId = studentId;
+        if (!targetId && studentNo) {
+          const searchRes = await fetch('/api/students/search?q=' + encodeURIComponent(studentNo));
+          const searchData = await searchRes.json();
+          const match = (searchData.students || []).find(s => s.student_no === studentNo) || (searchData.students || [])[0];
+          if (match) targetId = match.id;
+        }
+        if (targetId) {
+          await fetch('/api/visits/manual', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              student_id: targetId,
+              purpose: 'Registration',
+              reason,
+            }),
+          });
+        }
+      } catch (_err) {
+        // Non-blocking fallback
       }
     }
 
@@ -1379,25 +1283,14 @@
       }
     });
 
-    document.getElementById('vipLoginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const res = await fetch('/api/auth/vip-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: document.getElementById('vipUsername').value.trim(),
-          password: document.getElementById('vipPassword').value,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) return showAlert('vipLoginAlert', data.error || 'Invalid VIP credentials.', 'err');
-
-      applyAuthUi(data.user);
-      showView('adminView');
-    });
-
     document.getElementById('studentSignupForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const stuNoEl = document.getElementById('signupStudentNoInput');
+      stuNoEl.value = stuNoEl.value.replace(/[^0-9-]/g, '');
+      if (!/^[0-9-]{4,20}$/.test(stuNoEl.value) || !/[0-9]/.test(stuNoEl.value)) {
+        return showAlert('stuSignupAlert', 'Student ID No. must contain numbers only (letters are not allowed).', 'err');
+      }
+
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/auth/register-student', {
         method: 'POST',
@@ -1407,107 +1300,19 @@
       const data = await res.json();
       if (!res.ok) return showAlert('stuSignupAlert', data.error || 'Failed to register.', 'err');
 
+      await logRegistrationEntry(
+        data.student?.id || data.user?.student_id,
+        payload.student_no,
+        'New student registration'
+      );
+
       e.target.reset();
       closeModal('studentSignupModal');
       applyAuthUi(data.user);
       showView('studentView');
     });
 
-    // --- SUPER ADMIN VIP PORTAL: MANAGE ADMINS & UB PORTAL URL ---
-    async function loadPortalConfig() {
-      const res = await fetch('/api/portal-config');
-      if (!res.ok) return;
-      const cfg = await res.json();
-      document.getElementById('displayLoginUrl').textContent = cfg.loginUrl;
-      document.getElementById('displayVipUrl').textContent = cfg.vipLoginUrl;
-      document.getElementById('ubPortalUrlInput').value = cfg.ubPortalLogoutUrl || '';
-    }
-
-    async function saveUbPortalUrl() {
-      const url = document.getElementById('ubPortalUrlInput').value.trim();
-      const res = await fetch('/api/super-admin/portal-url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ub_services_portal_url: url }),
-      });
-      if (res.ok) {
-        showAlert('adminAlert', url
-          ? `Saved University of Bohol Services Logout Redirect URL: ${url}`
-          : 'Cleared custom UB Services URL (using environment default).');
-      }
-    }
-
-    async function loadVipAdmins() {
-      const res = await fetch('/api/super-admin/admins');
-      const data = await res.json();
-      const list = Array.isArray(data.admins) ? data.admins : [];
-      const box = document.getElementById('vipAdminsBox');
-      if (!list.length) {
-        box.innerHTML = '<div class="empty-msg">No admin accounts found.</div>';
-        return;
-      }
-      box.innerHTML = `<table><thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
-        list.map(a => `<tr>
-          <td><strong>${a.username}</strong></td>
-          <td>${a.full_name}</td>
-          <td><span class="badge ${a.role === 'super_admin' ? 'vip' : 'ok'}">${a.role === 'super_admin' ? '★ Super Admin (VIP)' : 'Admin (Clinic Head)'}</span></td>
-          <td><span class="badge ${a.is_active ? 'ok' : 'warn'}">${a.is_active ? 'Active' : 'Disabled'}</span></td>
-          <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
-            <button class="btn btn-outline btn-sm" onclick="resetAdminPassword(${a.id}, '${a.username}')">Reset Password</button>
-            ${a.role !== 'super_admin'
-              ? `<button class="btn btn-outline btn-sm" onclick="toggleAdminActive(${a.id}, ${!a.is_active})">${a.is_active ? 'Disable' : 'Enable'}</button>
-                 <button class="btn btn-danger btn-sm" onclick="deleteAdminAccount(${a.id}, '${a.username}')">Delete</button>`
-              : ''}
-          </td>
-        </tr>`).join('') + `</tbody></table>`;
-    }
-
-    document.getElementById('createAdminForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const payload = Object.fromEntries(new FormData(e.target).entries());
-      const res = await fetch('/api/super-admin/admins', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) return showAlert('createAdminAlert', data.error || 'Failed to create admin.', 'err');
-
-      e.target.reset();
-      closeModal('createAdminModal');
-      showAlert('adminAlert', `Created admin account: ${data.admin.username}`);
-      loadVipAdmins();
-    });
-
-    async function resetAdminPassword(id, username) {
-      const pw = prompt(`Enter a new password (min 6 characters) for ${username}:`);
-      if (!pw) return;
-      const res = await fetch('/api/super-admin/admins/' + id, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw }),
-      });
-      const data = await res.json();
-      if (!res.ok) return showAlert('adminAlert', data.error || 'Failed to reset password.', 'err');
-      showAlert('adminAlert', `Password updated for ${username}.`);
-    }
-
-    async function toggleAdminActive(id, isActive) {
-      await fetch('/api/super-admin/admins/' + id, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_active: isActive }),
-      });
-      loadVipAdmins();
-    }
-
-    async function deleteAdminAccount(id, username) {
-      if (!confirm(`Delete admin account "${username}"?`)) return;
-      await fetch('/api/super-admin/admins/' + id, { method: 'DELETE' });
-      loadVipAdmins();
-    }
-
-    // --- ROLLING 50-SLOT RING BUFFER (#1 TO #50) & AUTO-ARCHIVE HELPERS ---
+    // --- 50-SLOT TODAY'S LOG (RESETS TO 1/50 WHEN ABOVE 50 & ARCHIVES COMPLETED 50) ---
     function getArchivedVisitsStore() {
       try {
         const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
@@ -1549,7 +1354,6 @@
     }
 
     function buildRollingTodaysLog(rawVisits) {
-      // Chronological ascending order guarantees 1st entry -> #1, 50th -> #50, 51st -> wraps to #1
       const chronological = [...rawVisits].sort((a, b) => {
         const ta = new Date(a.logged_at).getTime() || 0;
         const tb = new Date(b.logged_at).getTime() || 0;
@@ -1562,39 +1366,33 @@
         return { slots: [], totalCount: 0, latestSlot: null, archivedCount: 0, cycleNumber: 1 };
       }
 
-      // Automatically archive every replaced entry once the 50-slot capacity wraps around
-      if (totalCount > MAX_TODAYS_LOG_SLOTS) {
-        const overflowCount = totalCount - MAX_TODAYS_LOG_SLOTS;
+      const completedBatches = Math.floor((totalCount - 1) / MAX_TODAYS_LOG_SLOTS);
+      const batchStart = completedBatches * MAX_TODAYS_LOG_SLOTS;
+
+      if (batchStart > 0) {
         const displaced = [];
-        for (let idx = 0; idx < overflowCount; idx++) {
+        for (let idx = 0; idx < batchStart; idx++) {
           const slotNum = (idx % MAX_TODAYS_LOG_SLOTS) + 1;
           displaced.push({ slot: slotNum, visit: chronological[idx] });
         }
         archiveReplacedVisits(displaced);
       }
 
-      const activeSlotCount = Math.min(totalCount, MAX_TODAYS_LOG_SLOTS);
-      const latestSlot = ((totalCount - 1) % MAX_TODAYS_LOG_SLOTS) + 1;
-      const cycleNumber = Math.floor((totalCount - 1) / MAX_TODAYS_LOG_SLOTS) + 1;
-      const slots = [];
-
-      for (let slot = 1; slot <= activeSlotCount; slot++) {
-        const cycleIndex = Math.floor((totalCount - slot) / MAX_TODAYS_LOG_SLOTS);
-        const entryIndex = cycleIndex * MAX_TODAYS_LOG_SLOTS + (slot - 1);
-        slots.push({
-          slot,
-          visit: chronological[entryIndex],
-          isLatest: slot === latestSlot,
-          cycle: cycleIndex + 1,
-        });
-      }
+      const currentBatch = chronological.slice(batchStart);
+      const latestSlot = currentBatch.length;
+      const slots = currentBatch.map((visit, index) => ({
+        slot: index + 1,
+        visit,
+        isLatest: index + 1 === latestSlot,
+        cycle: completedBatches + 1,
+      }));
 
       return {
         slots,
         totalCount,
         latestSlot,
-        archivedCount: Math.max(0, totalCount - MAX_TODAYS_LOG_SLOTS),
-        cycleNumber,
+        archivedCount: batchStart,
+        cycleNumber: completedBatches + 1,
       };
     }
 
@@ -1660,7 +1458,7 @@
       } else {
         setScanBanner('success', `Visit logged: ${data.student.full_name}`, `${data.student.student_no || 'No ID'} • ${data.student.course || ''} ${data.student.year_level || ''} (${purpose})`);
       }
-      if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin')) {
+      if (currentUser && currentUser.role !== 'student') {
         loadTodaysLog();
       }
     }
@@ -1698,7 +1496,7 @@
         document.getElementById('kioskSearchInput').value = '';
         document.getElementById('kioskSearchResults').innerHTML = '';
         setScanBanner('success', `Visit logged: ${data.student.full_name}`, `${data.student.student_no || 'No ID'} • ${purpose} (Manual entry)`);
-        if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin')) {
+        if (currentUser && currentUser.role !== 'student') {
           loadTodaysLog();
         }
       }
@@ -1719,13 +1517,13 @@
 
         if (countBadge) {
           countBadge.textContent = rolling.cycleNumber > 1
-            ? `${rolling.slots.length} / 50 slots (Cycle #${rolling.cycleNumber})`
+            ? `${rolling.slots.length} / 50 slots (Reset #${rolling.cycleNumber})`
             : `${rolling.slots.length} / 50 slots`;
         }
         if (latestBadge) {
           if (rolling.latestSlot != null) {
             latestBadge.style.display = 'inline-block';
-            latestBadge.textContent = `Current Slot: #${rolling.latestSlot}`;
+            latestBadge.textContent = `Latest: #${rolling.latestSlot}`;
           } else {
             latestBadge.style.display = 'none';
           }
@@ -1733,14 +1531,14 @@
         if (archivedBadge) {
           if (rolling.archivedCount > 0) {
             archivedBadge.style.display = 'inline-block';
-            archivedBadge.textContent = `${rolling.archivedCount} overwritten → archived to Clinic records`;
+            archivedBadge.textContent = `${rolling.archivedCount} previous → archived to Clinic records`;
           } else {
             archivedBadge.style.display = 'none';
           }
         }
 
         if (!rolling.slots.length) {
-          box.innerHTML = '<div class="empty-msg">No visits logged today yet.</div>';
+          box.innerHTML = '<div class="empty-msg">No visits or student registrations logged today yet.</div>';
           return;
         }
 
@@ -1758,7 +1556,7 @@
               <td>${v.student_no || '—'}</td>
               <td><strong>${v.full_name}</strong></td>
               <td>${v.course || '—'} ${v.year_level || ''}</td>
-              <td><span class="badge">${v.purpose || 'Consultation'}</span></td>
+              <td><span class="badge ${v.purpose === 'Registration' ? 'ok' : ''}">${v.purpose || 'Consultation'}</span></td>
               <td>${v.reason || '—'}</td>
             </tr>`;
           }).join('') + `</tbody></table>`;
@@ -1767,7 +1565,7 @@
       }
     }
 
-    // --- STUDENT & PUBLIC MODALS (DIGITS-ONLY PHONE ENFORCEMENT) ---
+    // --- STUDENT & PUBLIC MODALS (NUMBERS-ONLY ENFORCEMENT FOR PHONE & ID NO.) ---
     document.getElementById('apptForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const phoneEl = document.getElementById('apptPhoneInput');
@@ -1792,6 +1590,12 @@
       if (!/^[0-9]{7,15}$/.test(phoneEl.value)) {
         return showAlert('regAlert', 'Telephone / Cellphone # must contain numbers only (7 to 15 digits, no letters).', 'err');
       }
+      const idNoEl = document.getElementById('regIdNoInput');
+      idNoEl.value = idNoEl.value.replace(/[^0-9-]/g, '');
+      if (!/^[0-9-]{4,20}$/.test(idNoEl.value) || !/[0-9]/.test(idNoEl.value)) {
+        return showAlert('regAlert', 'ID No. must contain numbers only (letters are not allowed).', 'err');
+      }
+
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/health-record-pdf', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
@@ -1824,24 +1628,32 @@
       if (paneId === 'tabAnalytics') loadAnalytics();
       if (paneId === 'tabConsultations') loadConsultations();
       if (paneId === 'tabAccounts') loadStudentAccounts();
-      if (paneId === 'tabVipAdmins') {
-        loadPortalConfig();
-        loadVipAdmins();
-      }
     }
 
     document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const stuNoEl = document.getElementById('addStudentNoInput');
+      if (stuNoEl.value.trim()) {
+        stuNoEl.value = stuNoEl.value.replace(/[^0-9-]/g, '');
+        if (!/^[0-9-]{4,20}$/.test(stuNoEl.value) || !/[0-9]/.test(stuNoEl.value)) {
+          return showAlert('addStuAlert', 'Student ID No. must contain numbers only (letters are not allowed).', 'err');
+        }
+      }
+
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const res = await fetch('/api/students', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok) return showAlert('addStuAlert', data.error || 'Failed to save student', 'err');
+
+      await logRegistrationEntry(data.student.id, data.student.student_no, 'Recently registered student');
+
       e.target.reset();
       populateCourses('modalDept', 'modalCourse');
       closeModal('addStudentModal');
-      showAlert('adminAlert', `Added student: ${data.student.full_name}`);
+      showAlert('adminAlert', `Registered student & added to Today's log: ${data.student.full_name}`);
+      await loadTodaysLog();
       loadStudents();
     });
 
@@ -1924,7 +1736,6 @@
       const data = await res.json();
       const serverRows = Array.isArray(data.visits) ? data.visits : [];
 
-      // Merge any auto-archived entries from Today's 50-slot wrap-around that are not already in serverRows
       const archivedStore = getArchivedVisitsStore();
       const existingKeys = new Set(
         serverRows.map(v => v.id != null ? `id:${v.id}` : `ts:${v.student_no}|${v.logged_at}`)
@@ -1968,7 +1779,7 @@
       if (noticeEl) {
         if (archivedStore.length > 0) {
           noticeEl.style.display = 'block';
-          noticeEl.innerHTML = `<strong>Auto-Archive Active:</strong> ${archivedStore.length} visit record(s) overwritten when <em>Today's log</em> wrapped past 50 entries are preserved here in Clinic records.`;
+          noticeEl.innerHTML = `<strong>Auto-Archive Active:</strong> ${archivedStore.length} record(s) from completed 50-slot batches in <em>Today's log</em> are preserved here in Clinic records.`;
         } else {
           noticeEl.style.display = 'none';
         }
@@ -2114,7 +1925,7 @@
       loadStudentAccounts();
     }
 
-    // --- INITIAL BOOT & ROUTING (/login, /vip-login, /) ---
+    // --- INITIAL BOOT & ROUTING (/login, /) ---
     (async function boot() {
       const todayIso = new Date().toISOString().slice(0, 10);
       document.getElementById('anaDay').value = todayIso;
@@ -2127,7 +1938,6 @@
       const auth = await res.json();
       applyAuthUi(auth.user);
 
-      const path = window.location.pathname;
       const qs = new URLSearchParams(window.location.search);
 
       if (qs.get('timedOut') === '1') {
@@ -2137,31 +1947,7 @@
       }
       if (qs.get('loggedOut') === '1') {
         showView('loginView');
-        showAlert(
-          'loginBannerAlert',
-          auth.ubPortalLogoutUrl
-            ? 'Signed out successfully.'
-            : 'Signed out. Set UB_SERVICES_PORTAL_URL (or configure it in Super Admin VIP Settings) to redirect directly back to the University of Bohol Services front page.',
-          'info'
-        );
-        return;
-      }
-
-      if (path === '/vip-login') {
-        if (auth.user && auth.user.role === 'super_admin') {
-          showView('adminView');
-        } else {
-          showView('vipLoginView');
-        }
-        return;
-      }
-
-      if (path === '/login') {
-        if (auth.user) {
-          showView(auth.user.role === 'student' ? 'studentView' : 'adminView');
-        } else {
-          showView('loginView');
-        }
+        showAlert('loginBannerAlert', 'Signed out successfully.', 'info');
         return;
       }
 
