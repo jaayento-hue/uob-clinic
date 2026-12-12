@@ -1776,8 +1776,7 @@
           <td>${escapeHtml(s.course || '—')}</td>
           <td>${escapeHtml(s.year_level || '—')}</td>
           <td>${s.rfid ? escapeHtml(s.rfid) : '<span style="color:#94a3b8;">No RFID</span>'}</td>
-          <td style="display:flex; gap:0.4rem;">
-            <button class="btn btn-primary btn-sm" onclick="logAdminManual(${s.id}, '${escapeHtml(s.full_name)}')">Log Visit</button>
+         <td>
             <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">Delete</button>
           </td>
         </tr>`).join('') + `</tbody></table>`;
