@@ -395,10 +395,7 @@
     <div class="topbar-right">
       <span id="studentTimeoutPill" class="timeout-pill">Auto-logout in 60s</span>
       <div class="nav-actions">
-        <button class="btn btn-outline btn-sm" onclick="showView('loginView')">Clinic Login</button>
-        <button id="topAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('adminView')">Admin Dashboard</button>
         <button id="topStudentBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="showView('studentView')">My Clinic Portal</button>
-        <button id="topLogoutBtn" class="btn btn-danger btn-sm" onclick="performLogout('manual')">Logout</button>
       </div>
       <div class="clock-box">
         <div id="clockTime" class="clock-time">--:--:-- --</div>
@@ -496,14 +493,6 @@
       </div>
 
       <div class="report-grid">
-        <div class="report-card">
-          <div>
-            <h3>RFID Scanner</h3>
-            <p>Tap your student RFID card or enter your RFID number to log your clinic visit.</p>
-          </div>
-          <button class="btn btn-primary" onclick="showView('scannerView')">Open RFID Scanner</button>
-        </div>
-
         <div class="report-card">
           <div>
             <h3>Book Appointment</h3>
@@ -876,7 +865,6 @@
         <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:0.85rem; margin-bottom:1rem;">
           <div class="sec-label" style="margin-bottom:0.5rem;">Student Portal Quick Actions</div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('studentSignupModal'); showView('scannerView');">RFID Scanner</button>
             <button type="button" class="btn btn-gold btn-sm" onclick="closeModal('studentSignupModal'); openModal('apptModal');">Book Appointment</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('studentSignupModal'); openModal('regModal');">Register Student (PDF)</button>
           </div>
@@ -1327,10 +1315,8 @@
       document.getElementById('topStudentBtn').style.display = isStudent ? 'inline-flex' : 'none';
       document.getElementById('drawerStudentBtn').style.display = isStudent ? 'block' : 'none';
 
-      document.getElementById('topAdminBtn').style.display = isAdminOrVip ? 'inline-flex' : 'none';
       document.getElementById('drawerAdminBtn').style.display = isAdminOrVip ? 'block' : 'none';
 
-      document.getElementById('topLogoutBtn').style.display = 'inline-flex';
       document.getElementById('drawerLogoutBtn').style.display = 'block';
 
       document.getElementById('backToStudentBtn').style.display = isStudent ? 'inline-flex' : 'none';
