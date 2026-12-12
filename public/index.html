@@ -761,23 +761,6 @@
             </div>
             <button class="btn btn-primary" onclick="downloadAdminReport('visit-records')">Download PDF</button>
           </div>
-          <div class="report-card">
-           <div class="report-grid">
-          <div class="report-card">
-            <div>
-              <h3>Student list</h3>
-              <p>Personal info of every student, grouped by course and year, with visit counts and last visit.</p>
-            </div>
-            <button class="btn btn-primary" onclick="downloadAdminReport('student-list')">Download PDF</button>
-          </div>
-          <div class="report-card">
-            <div>
-              <h3>Clinic visit records</h3>
-              <p>Every clinic visit (date, purpose, remarks) grouped by the student's course and year.</p>
-            </div>
-            <button class="btn btn-primary" onclick="downloadAdminReport('visit-records')">Download PDF</button>
-          </div>
-        </div>
         </div>
       </div>
 
@@ -842,7 +825,7 @@
   <div id="studentSignupModal" class="modal-bg" onclick="if(event.target===this) closeModal('studentSignupModal')">
     <div class="modal" style="max-width:560px;">
       <div class="modal-head">
-        <strong>Student Portal — Login &amp; Services</strong>
+        <strong>Student Portal — Login & Services</strong>
         <button class="modal-close" onclick="closeModal('studentSignupModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -885,7 +868,7 @@
           </div>
           <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
             <button type="button" class="btn btn-outline" onclick="closeModal('studentSignupModal')">Cancel</button>
-            <button type="submit" class="btn btn-primary">Register &amp; Sign In</button>
+            <button type="submit" class="btn btn-primary">Register & Sign In</button>
           </div>
         </form>
       </div>
@@ -1149,11 +1132,11 @@
 
     function escapeHtml(str) {
       return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
 
     function initDeptSelects() {
@@ -1648,7 +1631,7 @@
           return;
         }
 
-        box.innerHTML = `<table><thead><tr><th style="width:95px;">#</th><th>Time</th><th>Student ID</th><th>Name</th><th>Course &amp; Year</th><th>Purpose</th><th>Remarks</th></tr></thead><tbody>` +
+        box.innerHTML = `<table><thead><tr><th style="width:95px;">#</th><th>Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th></tr></thead><tbody>` +
           rolling.slots.map(item => {
             const v = item.visit;
             return `<tr class="${item.isLatest ? 'latest-slot-row' : ''}">
@@ -1786,7 +1769,8 @@
           <td>${escapeHtml(s.course || '—')}</td>
           <td>${escapeHtml(s.year_level || '—')}</td>
           <td>${s.rfid ? escapeHtml(s.rfid) : '<span style="color:#94a3b8;">No RFID</span>'}</td>
-         <td>
+          <td style="display:flex; gap:0.4rem;">
+            <button class="btn btn-primary btn-sm" onclick="logAdminManual(${s.id}, '${escapeHtml(s.full_name)}')">Log Visit</button>
             <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">Delete</button>
           </td>
         </tr>`).join('') + `</tbody></table>`;
@@ -1895,7 +1879,7 @@
         box.innerHTML = '<div class="empty-msg">No clinic visit records found for the selected filters.</div>';
         return;
       }
-      box.innerHTML = `<table><thead><tr><th>Date &amp; Time</th><th>Student ID</th><th>Name</th><th>Course &amp; Year</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
+      box.innerHTML = `<table><thead><tr><th>Date & Time</th><th>Student ID</th><th>Name</th><th>Course & Year</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
         rows.map(v => {
           const k = v.id != null ? `id:${v.id}` : `ts:${v.student_no}|${v.logged_at}`;
           const wasArchived = archivedKeySet.has(k);
@@ -1979,7 +1963,7 @@
         box.innerHTML = `<div class="empty-msg">No ${escapeHtml(status)} consultation requests.</div>`;
         return;
       }
-      box.innerHTML = `<table><thead><tr><th>Patient</th><th>Contact</th><th>Date &amp; Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
+      box.innerHTML = `<table><thead><tr><th>Patient</th><th>Contact</th><th>Date & Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
         rows.map(a => `<tr>
           <td><strong>${escapeHtml(a.full_name)}</strong></td>
           <td>${escapeHtml(a.contact || '—')}</td>
@@ -2189,7 +2173,7 @@
           <div><div class="profile-item-lbl">Full Name</div><div class="profile-item-val">${escapeHtml(student.full_name)}</div></div>
           <div><div class="profile-item-lbl">Student ID No.</div><div class="profile-item-val">${escapeHtml(student.student_no || '—')}</div></div>
           <div><div class="profile-item-lbl">Department</div><div class="profile-item-val">${escapeHtml(student.department || '—')}</div></div>
-          <div><div class="profile-item-lbl">Course &amp; Year</div><div class="profile-item-val">${escapeHtml(student.course || '—')} ${escapeHtml(student.year_level || '')}</div></div>
+          <div><div class="profile-item-lbl">Course & Year</div><div class="profile-item-val">${escapeHtml(student.course || '—')} ${escapeHtml(student.year_level || '')}</div></div>
         </div>
 
         <div class="kpi-grid">
@@ -2216,7 +2200,7 @@
           <div class="sec-label" style="margin-bottom:0.45rem;">Clinic Visit Report History</div>
           <div class="data-box" style="min-height:auto;">
             ${visits.length
-              ? `<table><thead><tr><th>Date &amp; Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
+              ? `<table><thead><tr><th>Date & Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
                 visits.map(v => `<tr>
                   <td>${new Date(v.logged_at).toLocaleString()}</td>
                   <td><span class="badge">${escapeHtml(v.purpose || 'Consultation')}</span></td>
@@ -2272,7 +2256,7 @@
 
       body.innerHTML = `
         ${approvalControls}
-        <div class="sec-label" style="margin-bottom:0.45rem;">Student Profile &amp; Account Information</div>
+        <div class="sec-label" style="margin-bottom:0.45rem;">Student Profile & Account Information</div>
         <div class="profile-grid">
           <div><div class="profile-item-lbl">Full Name</div><div class="profile-item-val">${escapeHtml(student.full_name)}</div></div>
           <div><div class="profile-item-lbl">Student ID No.</div><div class="profile-item-val">${escapeHtml(student.student_no || '—')}</div></div>
@@ -2288,7 +2272,7 @@
           <div class="sec-label" style="margin-bottom:0.45rem;">Clinic Visit Records (${visits.length})</div>
           <div class="data-box" style="min-height:auto;">
             ${visits.length
-              ? `<table><thead><tr><th>Date &amp; Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
+              ? `<table><thead><tr><th>Date & Time</th><th>Purpose</th><th>Remarks</th><th>Method</th></tr></thead><tbody>` +
                 visits.map(v => `<tr>
                   <td>${new Date(v.logged_at).toLocaleString()}</td>
                   <td><span class="badge">${escapeHtml(v.purpose || 'Consultation')}</span></td>
@@ -2303,7 +2287,7 @@
           <div class="sec-label" style="margin-bottom:0.45rem;">Consultation / Appointment Requests (${studentAppts.length})</div>
           <div class="data-box" style="min-height:auto;">
             ${studentAppts.length
-              ? `<table><thead><tr><th>Preferred Date &amp; Time</th><th>Reason</th><th>Status</th></tr></thead><tbody>` +
+              ? `<table><thead><tr><th>Preferred Date & Time</th><th>Reason</th><th>Status</th></tr></thead><tbody>` +
                 studentAppts.map(a => `<tr>
                   <td>${escapeHtml(String(a.preferred_date).slice(0, 10))} ${escapeHtml(a.preferred_time || '')}</td>
                   <td>${escapeHtml(a.reason || '—')}</td>
